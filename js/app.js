@@ -12,6 +12,7 @@ import {
   deleteLab,
   saveProfile,
   setTheme,
+  setLanguage,
   getActiveMedicationsAt,
   getMedDailyStats,
   exportJSONString,
@@ -29,6 +30,7 @@ import {
   downloadFile,
   icon
 } from './utils.js';
+import { getLang, t } from './i18n.js';
 import {
   renderDashboard,
   renderEvents,
@@ -37,14 +39,6 @@ import {
   renderReports,
   buildPrintReportHTML
 } from './views.js';
-
-const TAB_META = {
-  dashboard: { title: 'Özet', sub: 'Nöbetsiz geçen süre ve aktif ilaç durumu' },
-  events: { title: 'Olaylar & Mesafe', sub: 'Nöbet, senkop ve kriz aralıkları (gün/ay/yıl)' },
-  meds: { title: 'İlaç Rejimi', sub: 'Dönem bazlı doz takibi ve doktor sunum tablosu' },
-  labs: { title: 'Analiz & Tahlil', sub: 'Görsel grafikler, ilaç kan seviyeleri ve EEG/MR' },
-  reports: { title: 'Rapor & Yedek', sub: 'Doktor PDF raporu, acil kart ve JSON/CSV yedekleme' }
-};
 
 let activeTab = 'dashboard';
 let eventTypeFilter = 'all';
@@ -147,11 +141,27 @@ function applyTheme() {
   document.documentElement.setAttribute('data-theme', theme);
 }
 
+function applyLanguage() {
+  const lang = getLang(getState());
+  document.documentElement.lang = lang;
+  const brandSub = document.getElementById('brand-sub');
+  if (brandSub) brandSub.textContent = t(lang, 'brandSub');
+
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const key = el.getAttribute('data-i18n');
+    el.textContent = t(lang, key);
+  });
+
+  pageTitle.textContent = t(lang, `tabs.${activeTab}.title`);
+  pageSubtitle.textContent = t(lang, `tabs.${activeTab}.sub`);
+}
+
 function switchTab(tab) {
-  if (!TAB_META[tab]) return;
+  if (!['dashboard', 'events', 'meds', 'labs', 'reports'].includes(tab)) return;
   activeTab = tab;
-  pageTitle.textContent = TAB_META[tab].title;
-  pageSubtitle.textContent = TAB_META[tab].sub;
+  const lang = getLang(getState());
+  pageTitle.textContent = t(lang, `tabs.${tab}.title`);
+  pageSubtitle.textContent = t(lang, `tabs.${tab}.sub`);
 
   document.querySelectorAll('[data-tab]').forEach((el) => {
     el.classList.toggle('active', el.getAttribute('data-tab') === tab);
@@ -414,43 +424,76 @@ function openLabModal(editId = null) {
 }
 
 function openICEModal() {
-  const p = getState().profile;
+  const state = getState();
+  const lang = getLang(state);
+  const p = state.profile;
   const activeMeds = getActiveMedicationsAt(todayISO());
   openModal(`
     <div class="modal-header">
-      <h3 class="modal-title" style="color:var(--danger);">${icon('alert')} Acil Durum Kartı (ICE)</h3>
+      <h3 class="modal-title" style="color:var(--danger);">🆘 ${escapeHtml(t(lang, 'actions.iceCard'))} (ICE)</h3>
       <button class="btn btn-ghost btn-sm" data-close-modal aria-label="Kapat">${icon('close')}</button>
     </div>
     <div style="background:var(--danger-soft);padding:14px;border-radius:var(--radius-sm);margin-bottom:14px;">
-      <div style="font-size:1.1rem;font-weight:800;">${escapeHtml(p.patientName || 'Hasta Adı Girilmedi')}</div>
+      <div style="font-size:1.1rem;font-weight:800;">${escapeHtml(p.patientName || '—')}</div>
       <div style="font-size:0.9rem;margin-top:4px;">
-        <strong>Kan Grubu:</strong> ${escapeHtml(p.bloodType || '—')} • <strong>Alerji:</strong> ${escapeHtml(p.allergies || 'Belirtilmedi')}
+        <strong>${escapeHtml(t(lang, 'reports.bloodType'))}:</strong> ${escapeHtml(p.bloodType || '—')} • <strong>${escapeHtml(t(lang, 'reports.allergies'))}:</strong> ${escapeHtml(p.allergies || '—')}
       </div>
     </div>
     <div style="margin-bottom:14px;">
-      <strong>Kullandığı Aktif İlaçlar:</strong>
+      <strong>${escapeHtml(t(lang, 'meds.activeTitle'))}:</strong>
       <ul style="margin:6px 0 0;padding-left:18px;">
-        ${activeMeds.length ? activeMeds.map((m) => `<li><strong>${escapeHtml(m.name)}</strong> — Günlük ${getMedDailyStats(m).totalStrength} ${escapeHtml(m.unitLabel)}</li>`).join('') : '<li>Kayıtlı aktif ilaç yok</li>'}
+        ${activeMeds.length ? activeMeds.map((m) => `<li><strong>${escapeHtml(m.name)}</strong> — ${getMedDailyStats(m).totalStrength} ${escapeHtml(m.unitLabel)}/${escapeHtml(t(lang, 'units.perDay'))}</li>`).join('') : `<li>${escapeHtml(t(lang, 'meds.noActive'))}</li>`}
       </ul>
     </div>
     <div class="grid-2" style="margin-bottom:14px;">
       <div style="background:var(--surface-2);padding:10px;border-radius:var(--radius-sm);">
-        <div style="font-size:0.78rem;color:var(--text-muted);">ACİL ARANACAK KİŞİ</div>
+        <div style="font-size:0.78rem;color:var(--text-muted);">${escapeHtml(t(lang, 'reports.iceName'))}</div>
         <strong>${escapeHtml(p.emergencyContactName || '—')}</strong><br/>
         <a href="tel:${escapeHtml(p.emergencyContactPhone)}" style="color:var(--primary);font-weight:700;">${escapeHtml(p.emergencyContactPhone || '—')}</a>
       </div>
       <div style="background:var(--surface-2);padding:10px;border-radius:var(--radius-sm);">
-        <div style="font-size:0.78rem;color:var(--text-muted);">TAKİP EDEN DOKTOR</div>
+        <div style="font-size:0.78rem;color:var(--text-muted);">${escapeHtml(t(lang, 'reports.doctorName'))}</div>
         <strong>${escapeHtml(p.doctorName || '—')}</strong><br/>
         <a href="tel:${escapeHtml(p.doctorPhone)}" style="color:var(--primary);font-weight:700;">${escapeHtml(p.doctorPhone || '—')}</a>
       </div>
     </div>
     <div style="background:var(--surface-2);padding:12px;border-radius:var(--radius-sm);font-size:0.86rem;">
-      <strong>Nöbet Anında İlk Yardım:</strong><br/>
-      ${escapeHtml(p.notes || 'Hastayı yan yatırın, başının altına yumuşak bir şey koyun, ağzına bir şey sokmayın, süreyi tutun. 5 dakikayı geçerse 112 arayın.')}
+      <strong>${escapeHtml(t(lang, 'reports.iceNote'))}:</strong><br/>
+      ${escapeHtml(p.notes || t(lang, 'reports.iceDefaultNote'))}
     </div>
     <div style="display:flex;justify-content:flex-end;margin-top:14px;">
-      <button class="btn btn-secondary" data-close-modal>Kapat</button>
+      <button class="btn btn-secondary" data-close-modal>${escapeHtml(t(lang, 'actions.close'))}</button>
+    </div>
+  `);
+}
+
+function openSettingsModal() {
+  const state = getState();
+  const lang = getLang(state);
+  const theme = state.settings.theme || 'dark';
+  openModal(`
+    <div class="modal-header">
+      <h3 class="modal-title">${icon('settings')} ${escapeHtml(t(lang, 'settings.title'))}</h3>
+      <button class="btn btn-ghost btn-sm" data-close-modal aria-label="Kapat">${icon('close')}</button>
+    </div>
+    <div class="form-group">
+      <label for="modal-lang-select">${escapeHtml(t(lang, 'settings.language'))}</label>
+      <select id="modal-lang-select">
+        <option value="tr" ${lang === 'tr' ? 'selected' : ''}>Türkçe</option>
+        <option value="en" ${lang === 'en' ? 'selected' : ''}>English</option>
+        <option value="de" ${lang === 'de' ? 'selected' : ''}>Deutsch</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="modal-theme-select">${escapeHtml(t(lang, 'settings.theme'))}</label>
+      <select id="modal-theme-select">
+        <option value="dark" ${theme === 'dark' ? 'selected' : ''}>${escapeHtml(t(lang, 'settings.themeDark'))}</option>
+        <option value="light" ${theme === 'light' ? 'selected' : ''}>${escapeHtml(t(lang, 'settings.themeLight'))}</option>
+      </select>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-secondary btn-sm" data-action="load-demo" data-close-modal>${escapeHtml(t(lang, 'actions.loadDemo'))}</button>
+      <button class="btn btn-primary" data-close-modal>${escapeHtml(t(lang, 'actions.close'))}</button>
     </div>
   `);
 }
@@ -654,11 +697,27 @@ document.addEventListener('submit', (e) => {
   }
 });
 
-// Select & File Restore
+// Select, Settings & File Restore
 document.addEventListener('change', async (e) => {
   if (e.target.id === 'event-type-select') {
     eventTypeFilter = e.target.value;
     renderCurrentView();
+    return;
+  }
+  if (e.target.id === 'setting-lang-select' || e.target.id === 'modal-lang-select') {
+    const nextLang = e.target.value;
+    setLanguage(nextLang);
+    applyLanguage();
+    renderCurrentView();
+    if (e.target.id === 'modal-lang-select') openSettingsModal();
+    showToast(t(nextLang, 'settings.saved'));
+    return;
+  }
+  if (e.target.id === 'setting-theme-select' || e.target.id === 'modal-theme-select') {
+    setTheme(e.target.value);
+    applyTheme();
+    renderCurrentView();
+    showToast(t(getLang(getState()), 'settings.saved'));
     return;
   }
   if (e.target.id === 'import-json-input') {
@@ -681,11 +740,8 @@ document.addEventListener('change', async (e) => {
 document.getElementById('btn-quick-add').addEventListener('click', () => openEventModal());
 document.getElementById('btn-ice-sidebar').addEventListener('click', () => openICEModal());
 document.getElementById('btn-ice-top').addEventListener('click', () => openICEModal());
-document.getElementById('btn-theme-toggle').addEventListener('click', () => {
-  const next = getState().settings.theme === 'dark' ? 'light' : 'dark';
-  setTheme(next);
-  applyTheme();
-});
+document.getElementById('btn-settings-sidebar').addEventListener('click', () => openSettingsModal());
+document.getElementById('btn-settings-top').addEventListener('click', () => openSettingsModal());
 
 // PWA Install Prompt
 const installBtn = document.getElementById('btn-install-pwa');
@@ -715,4 +771,5 @@ if ('serviceWorker' in navigator) {
 // Init
 initSwipeGestures();
 applyTheme();
+applyLanguage();
 switchTab('dashboard');

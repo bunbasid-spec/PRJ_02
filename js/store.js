@@ -49,7 +49,8 @@ function defaultState() {
       notes: ''
     },
     settings: {
-      theme: 'dark'
+      theme: 'dark',
+      lang: 'tr'
     }
   };
 }
@@ -185,6 +186,11 @@ export function saveProfile(profileObj) {
 
 export function setTheme(theme) {
   state.settings.theme = theme;
+  saveState();
+}
+
+export function setLanguage(lang) {
+  state.settings.lang = lang;
   saveState();
 }
 
