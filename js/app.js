@@ -1,0 +1,717 @@
+import {
+  EVENT_TYPES,
+  TRIGGER_OPTIONS,
+  LAB_CATEGORIES,
+  getState,
+  saveEvent,
+  deleteEvent,
+  saveMedication,
+  changeMedicationDose,
+  deleteMedication,
+  saveLab,
+  deleteLab,
+  saveProfile,
+  setTheme,
+  getActiveMedicationsAt,
+  getMedDailyStats,
+  exportJSONString,
+  importJSONString,
+  exportEventsCSVString,
+  exportMedicationsCSVString,
+  loadDemoData,
+  clearAllData
+} from './store.js';
+import {
+  escapeHtml,
+  todayISO,
+  nowDateTimeLocal,
+  showToast,
+  downloadFile
+} from './utils.js';
+import {
+  renderDashboard,
+  renderEvents,
+  renderMeds,
+  renderLabs,
+  renderReports,
+  buildPrintReportHTML
+} from './views.js';
+
+const TAB_META = {
+  dashboard: { title: 'Özet', sub: 'Nöbetsiz geçen süre ve aktif ilaç durumu' },
+  events: { title: 'Olaylar & Mesafe', sub: 'Nöbet, senkop ve kriz aralıkları (gün/ay/yıl)' },
+  meds: { title: 'İlaç Rejimi', sub: 'Dönem bazlı doz takibi ve doktor sunum tablosu' },
+  labs: { title: 'Analiz & Tahlil', sub: 'Görsel grafikler, ilaç kan seviyeleri ve EEG/MR' },
+  reports: { title: 'Rapor & Yedek', sub: 'Doktor PDF raporu, acil kart ve JSON/CSV yedekleme' }
+};
+
+let activeTab = 'dashboard';
+let eventTypeFilter = 'all';
+let deferredPrompt = null;
+
+const appContent = document.getElementById('app-content');
+const modalBackdrop = document.getElementById('modal-backdrop');
+const modalCard = document.getElementById('modal-card');
+const pageTitle = document.getElementById('page-title');
+const pageSubtitle = document.getElementById('page-subtitle');
+
+function closeAllSwipes(except = null) {
+  document.querySelectorAll('.swipe-item.open').forEach((item) => {
+    if (item !== except) {
+      item.classList.remove('open');
+      const content = item.querySelector('.swipe-content');
+      if (content) content.style.transform = 'translateX(0px)';
+    }
+  });
+}
+
+let justSwiped = false;
+
+function initSwipeGestures() {
+  let activeItem = null;
+  let contentEl = null;
+  let startX = 0;
+  let startY = 0;
+  let baseOffset = 0;
+  let maxW = 148;
+  let isHorizontal = null;
+
+  const onStart = (clientX, clientY, target) => {
+    const item = target.closest('.swipe-item');
+    if (!item || target.closest('.swipe-actions')) return;
+    closeAllSwipes(item);
+    activeItem = item;
+    contentEl = item.querySelector('.swipe-content');
+    maxW = Number(item.getAttribute('data-swipe-width')) || 148;
+    baseOffset = item.classList.contains('open') ? -maxW : 0;
+    startX = clientX;
+    startY = clientY;
+    isHorizontal = null;
+  };
+
+  const onMove = (clientX, clientY) => {
+    if (!activeItem || !contentEl) return;
+    const dx = clientX - startX;
+    const dy = clientY - startY;
+    if (isHorizontal === null && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+      isHorizontal = Math.abs(dx) > Math.abs(dy);
+      if (isHorizontal) activeItem.classList.add('dragging');
+    }
+    if (!isHorizontal) return;
+    justSwiped = true;
+    const next = Math.max(-maxW, Math.min(0, baseOffset + dx));
+    contentEl.style.transform = `translateX(${next}px)`;
+  };
+
+  const onEnd = (clientX) => {
+    if (!activeItem || !contentEl) return;
+    activeItem.classList.remove('dragging');
+    if (isHorizontal) {
+      const dx = clientX - startX;
+      const finalPos = baseOffset + dx;
+      const shouldOpen = finalPos < -(maxW * 0.35);
+      activeItem.classList.toggle('open', shouldOpen);
+      contentEl.style.transform = shouldOpen ? `translateX(-${maxW}px)` : 'translateX(0px)';
+      setTimeout(() => { justSwiped = false; }, 120);
+    }
+    activeItem = null;
+    contentEl = null;
+    isHorizontal = null;
+  };
+
+  appContent.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+  }, { passive: true });
+  appContent.addEventListener('touchmove', (e) => {
+    if (e.touches.length === 1) onMove(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+  appContent.addEventListener('touchend', (e) => {
+    if (e.changedTouches.length) onEnd(e.changedTouches[0].clientX);
+  });
+
+  // Mouse drag support for PC
+  appContent.addEventListener('mousedown', (e) => {
+    if (e.button === 0) onStart(e.clientX, e.clientY, e.target);
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (activeItem) onMove(e.clientX, e.clientY);
+  });
+  window.addEventListener('mouseup', (e) => {
+    if (activeItem) onEnd(e.clientX);
+  });
+}
+
+function applyTheme() {
+  const theme = getState().settings.theme || 'dark';
+  document.documentElement.setAttribute('data-theme', theme);
+}
+
+function switchTab(tab) {
+  if (!TAB_META[tab]) return;
+  activeTab = tab;
+  pageTitle.textContent = TAB_META[tab].title;
+  pageSubtitle.textContent = TAB_META[tab].sub;
+
+  document.querySelectorAll('[data-tab]').forEach((el) => {
+    el.classList.toggle('active', el.getAttribute('data-tab') === tab);
+  });
+
+  renderCurrentView();
+}
+
+function renderCurrentView() {
+  if (activeTab === 'dashboard') appContent.innerHTML = renderDashboard();
+  else if (activeTab === 'events') appContent.innerHTML = renderEvents(eventTypeFilter);
+  else if (activeTab === 'meds') appContent.innerHTML = renderMeds();
+  else if (activeTab === 'labs') appContent.innerHTML = renderLabs();
+  else if (activeTab === 'reports') appContent.innerHTML = renderReports();
+}
+
+function openModal(html) {
+  modalCard.innerHTML = html;
+  modalBackdrop.classList.remove('hidden');
+}
+
+function closeModal() {
+  modalBackdrop.classList.add('hidden');
+  modalCard.innerHTML = '';
+}
+
+function openEventModal(editId = null) {
+  const existing = editId ? getState().events.find((e) => e.id === editId) : null;
+  const ev = existing || {
+    dateTime: nowDateTimeLocal(),
+    type: 'seizure',
+    durationMinutes: '',
+    severity: 'Orta',
+    consciousnessLost: false,
+    injury: false,
+    triggers: [],
+    beforeNotes: '',
+    duringNotes: '',
+    afterNotes: ''
+  };
+
+  openModal(`
+    <div class="modal-header">
+      <h3 class="modal-title">${existing ? 'Olayı Düzenle' : 'Yeni Olay / Nöbet Kaydet'}</h3>
+      <button class="btn btn-ghost btn-sm" data-close-modal>✕</button>
+    </div>
+    <form id="event-form" data-edit-id="${existing ? existing.id : ''}">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Tarih ve Saat *</label>
+          <input type="datetime-local" name="dateTime" value="${escapeHtml(ev.dateTime)}" required />
+        </div>
+        <div class="form-group">
+          <label>Olay Türü *</label>
+          <select name="type" required>
+            ${EVENT_TYPES.map((t) => `<option value="${t.value}" ${ev.type === t.value ? 'selected' : ''}>${escapeHtml(t.label)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Tahmini Süre (Dakika)</label>
+          <input type="number" step="0.5" min="0" name="durationMinutes" value="${escapeHtml(ev.durationMinutes)}" placeholder="Örn: 2" />
+        </div>
+        <div class="form-group">
+          <label>Şiddet</label>
+          <select name="severity">
+            ${['Hafif', 'Orta', 'Orta-Şiddetli', 'Şiddetli'].map((s) => `<option value="${s}" ${ev.severity === s ? 'selected' : ''}>${s}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group full" style="flex-direction:row;gap:16px;flex-wrap:wrap;">
+          <label class="chip-check"><input type="checkbox" name="consciousnessLost" ${ev.consciousnessLost ? 'checked' : ''} /> Bilinç kaybı oldu</label>
+          <label class="chip-check"><input type="checkbox" name="injury" ${ev.injury ? 'checked' : ''} /> Düşme / yaralanma oldu</label>
+        </div>
+        <div class="form-group full">
+          <label>Olası Tetikleyiciler</label>
+          <div class="checkbox-chips">
+            ${TRIGGER_OPTIONS.map((tr) => `
+              <label class="chip-check">
+                <input type="checkbox" name="triggers" value="${escapeHtml(tr)}" ${(ev.triggers || []).includes(tr) ? 'checked' : ''} />
+                ${escapeHtml(tr)}
+              </label>
+            `).join('')}
+          </div>
+        </div>
+        <div class="form-group full">
+          <label>Öncesi (Aura / Belirtiler)</label>
+          <textarea name="beforeNotes" rows="2" placeholder="Örn: Baş dönmesi, göz kararması, uykusuzluk...">${escapeHtml(ev.beforeNotes)}</textarea>
+        </div>
+        <div class="form-group full">
+          <label>Sırası (Gözlenen Durum)</label>
+          <textarea name="duringNotes" rows="2" placeholder="Örn: Kasılma, boş bakma, yanıt vermeme...">${escapeHtml(ev.duringNotes)}</textarea>
+        </div>
+        <div class="form-group full">
+          <label>Sonrası (Toparlanma)</label>
+          <textarea name="afterNotes" rows="2" placeholder="Örn: 20 dk uyku hali, baş ağrısı...">${escapeHtml(ev.afterNotes)}</textarea>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+        <button type="button" class="btn btn-secondary" data-close-modal>İptal</button>
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+      </div>
+    </form>
+  `);
+}
+
+function openMedModal(editId = null, changeFromId = null) {
+  const source = editId
+    ? getState().medications.find((m) => m.id === editId)
+    : changeFromId
+      ? getState().medications.find((m) => m.id === changeFromId)
+      : null;
+
+  const med = source || {
+    name: '',
+    activeIngredient: '',
+    form: 'tablet',
+    unitStrength: 500,
+    unitLabel: 'mg',
+    startDate: todayISO(),
+    endDate: '',
+    doses: { morning: 1, noon: 0, evening: 1, night: 0 },
+    doctorNote: ''
+  };
+
+  const title = changeFromId
+    ? `Doz Değiştir: ${med.name}`
+    : editId
+      ? 'İlaç Rejimini Düzenle'
+      : 'Yeni İlaç Rejimi Ekle';
+
+  const startVal = changeFromId ? todayISO() : (med.startDate || todayISO());
+  const endVal = changeFromId ? '' : (med.endDate || '');
+
+  openModal(`
+    <div class="modal-header">
+      <h3 class="modal-title">${escapeHtml(title)}</h3>
+      <button class="btn btn-ghost btn-sm" data-close-modal>✕</button>
+    </div>
+    ${changeFromId ? `<p style="font-size:0.84rem;color:var(--text-muted);margin-top:0;">Yeni doz ${escapeHtml(startVal)} tarihinden itibaren aktif olacak, önceki doz bir gün önce otomatik sonlandırılacaktır.</p>` : ''}
+    <form id="med-form" data-edit-id="${editId || ''}" data-change-from="${changeFromId || ''}">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>İlaç Adı *</label>
+          <input type="text" name="name" value="${escapeHtml(med.name)}" placeholder="Örn: Keppra 500 mg" required />
+        </div>
+        <div class="form-group">
+          <label>Etken Madde</label>
+          <input type="text" name="activeIngredient" value="${escapeHtml(med.activeIngredient)}" placeholder="Örn: Levetirasetam" />
+        </div>
+        <div class="form-group">
+          <label>1 Tablet / Ölçek Gücü *</label>
+          <input type="number" step="any" min="0" name="unitStrength" value="${escapeHtml(med.unitStrength)}" required />
+        </div>
+        <div class="form-group">
+          <label>Birim *</label>
+          <select name="unitLabel">
+            <option value="mg" ${med.unitLabel === 'mg' ? 'selected' : ''}>mg</option>
+            <option value="ml" ${med.unitLabel === 'ml' ? 'selected' : ''}>ml (şurup/damla)</option>
+            <option value="mcg" ${med.unitLabel === 'mcg' ? 'selected' : ''}>mcg</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Başlangıç Tarihi *</label>
+          <input type="date" name="startDate" value="${escapeHtml(startVal)}" required />
+        </div>
+        <div class="form-group">
+          <label>Bitiş Tarihi (Devam ediyorsa boş bırakın)</label>
+          <input type="date" name="endDate" value="${escapeHtml(endVal)}" />
+        </div>
+
+        <div class="form-group full">
+          <label>Günlük Kullanım Adedi (Yarım için 0.5 yazabilirsiniz)</label>
+          <div class="dose-slots">
+            <div>
+              <label style="font-size:0.75rem;">Sabah</label>
+              <input type="number" step="0.25" min="0" name="morning" value="${med.doses?.morning ?? 0}" />
+            </div>
+            <div>
+              <label style="font-size:0.75rem;">Öğle</label>
+              <input type="number" step="0.25" min="0" name="noon" value="${med.doses?.noon ?? 0}" />
+            </div>
+            <div>
+              <label style="font-size:0.75rem;">Akşam</label>
+              <input type="number" step="0.25" min="0" name="evening" value="${med.doses?.evening ?? 0}" />
+            </div>
+            <div>
+              <label style="font-size:0.75rem;">Gece</label>
+              <input type="number" step="0.25" min="0" name="night" value="${med.doses?.night ?? 0}" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group full">
+          <label>Doktor Notu / Reçete Açıklaması</label>
+          <textarea name="doctorNote" rows="2" placeholder="Örn: Tok karnına, kan tahlili sonrası ayarlandı...">${escapeHtml(med.doctorNote)}</textarea>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+        <button type="button" class="btn btn-secondary" data-close-modal>İptal</button>
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+      </div>
+    </form>
+  `);
+}
+
+function openLabModal(editId = null) {
+  const existing = editId ? getState().labs.find((l) => l.id === editId) : null;
+  const lab = existing || {
+    date: todayISO(),
+    category: 'blood_level',
+    title: '',
+    value: '',
+    unit: 'µg/mL',
+    referenceRange: '',
+    notes: ''
+  };
+  openModal(`
+    <div class="modal-header">
+      <h3 class="modal-title">${existing ? 'Tetkik Düzenle' : 'Yeni Tetkik / Kan Seviyesi Ekle'}</h3>
+      <button class="btn btn-ghost btn-sm" data-close-modal>✕</button>
+    </div>
+    <form id="lab-form" data-edit-id="${existing ? existing.id : ''}">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Tarih *</label>
+          <input type="date" name="date" value="${escapeHtml(lab.date)}" required />
+        </div>
+        <div class="form-group">
+          <label>Kategori *</label>
+          <select name="category">
+            ${LAB_CATEGORIES.map((c) => `<option value="${c.value}" ${lab.category === c.value ? 'selected' : ''}>${escapeHtml(c.label)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>Tetkik / Başlık *</label>
+          <input type="text" name="title" value="${escapeHtml(lab.title)}" placeholder="Örn: Valproik Asit Kan Düzeyi, EEG" required />
+        </div>
+        <div class="form-group">
+          <label>Sonuç Değeri</label>
+          <input type="text" name="value" value="${escapeHtml(lab.value)}" placeholder="Örn: 72.4 veya Normal" />
+        </div>
+        <div class="form-group">
+          <label>Birim</label>
+          <input type="text" name="unit" value="${escapeHtml(lab.unit)}" placeholder="µg/mL, mg/L" />
+        </div>
+        <div class="form-group full">
+          <label>Referans Aralığı</label>
+          <input type="text" name="referenceRange" value="${escapeHtml(lab.referenceRange)}" placeholder="Örn: 50 - 100 µg/mL" />
+        </div>
+        <div class="form-group full">
+          <label>Doktor Yorumu / Not</label>
+          <textarea name="notes" rows="2">${escapeHtml(lab.notes)}</textarea>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+        <button type="button" class="btn btn-secondary" data-close-modal>İptal</button>
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+      </div>
+    </form>
+  `);
+}
+
+function openICEModal() {
+  const p = getState().profile;
+  const activeMeds = getActiveMedicationsAt(todayISO());
+  openModal(`
+    <div class="modal-header">
+      <h3 class="modal-title" style="color:var(--danger);">🆘 Acil Durum Kartı (ICE)</h3>
+      <button class="btn btn-ghost btn-sm" data-close-modal>✕</button>
+    </div>
+    <div style="background:var(--danger-soft);padding:14px;border-radius:var(--radius-sm);margin-bottom:14px;">
+      <div style="font-size:1.1rem;font-weight:800;">${escapeHtml(p.patientName || 'Hasta Adı Girilmedi')}</div>
+      <div style="font-size:0.9rem;margin-top:4px;">
+        <strong>Kan Grubu:</strong> ${escapeHtml(p.bloodType || '—')} • <strong>Alerji:</strong> ${escapeHtml(p.allergies || 'Belirtilmedi')}
+      </div>
+    </div>
+    <div style="margin-bottom:14px;">
+      <strong>Kullandığı Aktif İlaçlar:</strong>
+      <ul style="margin:6px 0 0;padding-left:18px;">
+        ${activeMeds.length ? activeMeds.map((m) => `<li><strong>${escapeHtml(m.name)}</strong> — Günlük ${getMedDailyStats(m).totalStrength} ${escapeHtml(m.unitLabel)}</li>`).join('') : '<li>Kayıtlı aktif ilaç yok</li>'}
+      </ul>
+    </div>
+    <div class="grid-2" style="margin-bottom:14px;">
+      <div style="background:var(--surface-2);padding:10px;border-radius:var(--radius-sm);">
+        <div style="font-size:0.78rem;color:var(--text-muted);">ACİL ARANACAK KİŞİ</div>
+        <strong>${escapeHtml(p.emergencyContactName || '—')}</strong><br/>
+        <a href="tel:${escapeHtml(p.emergencyContactPhone)}" style="color:var(--primary);font-weight:700;">${escapeHtml(p.emergencyContactPhone || '—')}</a>
+      </div>
+      <div style="background:var(--surface-2);padding:10px;border-radius:var(--radius-sm);">
+        <div style="font-size:0.78rem;color:var(--text-muted);">TAKİP EDEN DOKTOR</div>
+        <strong>${escapeHtml(p.doctorName || '—')}</strong><br/>
+        <a href="tel:${escapeHtml(p.doctorPhone)}" style="color:var(--primary);font-weight:700;">${escapeHtml(p.doctorPhone || '—')}</a>
+      </div>
+    </div>
+    <div style="background:var(--surface-2);padding:12px;border-radius:var(--radius-sm);font-size:0.86rem;">
+      <strong>Nöbet Anında İlk Yardım:</strong><br/>
+      ${escapeHtml(p.notes || 'Hastayı yan yatırın, başının altına yumuşak bir şey koyun, ağzına bir şey sokmayın, süreyi tutun. 5 dakikayı geçerse 112 arayın.')}
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-top:14px;">
+      <button class="btn btn-secondary" data-close-modal>Kapat</button>
+    </div>
+  `);
+}
+
+// Global Click Delegation
+document.addEventListener('click', (e) => {
+  const tabBtn = e.target.closest('[data-tab]');
+  if (tabBtn) {
+    switchTab(tabBtn.getAttribute('data-tab'));
+    return;
+  }
+
+  const navBtn = e.target.closest('[data-nav]');
+  if (navBtn) {
+    switchTab(navBtn.getAttribute('data-nav'));
+    return;
+  }
+
+  const filterBtn = e.target.closest('[data-filter-type]');
+  if (filterBtn) {
+    eventTypeFilter = filterBtn.getAttribute('data-filter-type');
+    renderCurrentView();
+    return;
+  }
+
+  if (e.target.closest('[data-close-modal]') || e.target === modalBackdrop) {
+    closeModal();
+    return;
+  }
+
+  const toggleEv = e.target.closest('[data-toggle-event]');
+  if (toggleEv && !justSwiped) {
+    const parentSwipe = toggleEv.closest('.swipe-item');
+    if (parentSwipe && parentSwipe.classList.contains('open')) {
+      closeAllSwipes();
+      return;
+    }
+    toggleEv.classList.toggle('expanded');
+    return;
+  }
+
+  const actionEl = e.target.closest('[data-action]');
+  if (actionEl) {
+    const action = actionEl.getAttribute('data-action');
+    if (action === 'open-event-modal') openEventModal();
+    else if (action === 'open-med-modal') openMedModal();
+    else if (action === 'open-lab-modal') openLabModal();
+    else if (action === 'open-ice-modal') openICEModal();
+    else if (action === 'export-json') {
+      downloadFile(`epitakip-yedek-${todayISO()}.json`, exportJSONString(), 'application/json');
+      showToast('Tam yedek (JSON) indirildi.');
+    } else if (action === 'export-events-csv') {
+      downloadFile(`epitakip-olaylar-${todayISO()}.csv`, exportEventsCSVString(), 'text/csv;charset=utf-8');
+      showToast('Olaylar CSV indirildi (Google Tablolar uyumlu).');
+    } else if (action === 'export-meds-csv') {
+      downloadFile(`epitakip-ilaclar-${todayISO()}.csv`, exportMedicationsCSVString(), 'text/csv;charset=utf-8');
+      showToast('İlaçlar CSV indirildi (Google Tablolar uyumlu).');
+    } else if (action === 'print-report') {
+      const range = document.getElementById('report-range')?.value || '6';
+      document.getElementById('print-area').innerHTML = buildPrintReportHTML(range);
+      window.print();
+    } else if (action === 'load-demo') {
+      loadDemoData();
+      renderCurrentView();
+      showToast('Örnek hasta verisi yüklendi.');
+    } else if (action === 'clear-all') {
+      if (confirm('Tüm kayıtları silmek istediğinize emin misiniz? Önce JSON yedeği almanız önerilir.')) {
+        clearAllData();
+        renderCurrentView();
+        showToast('Tüm veriler sıfırlandı.');
+      }
+    }
+    return;
+  }
+
+  const editEv = e.target.closest('[data-edit-event]');
+  if (editEv) return openEventModal(editEv.getAttribute('data-edit-event'));
+
+  const delEv = e.target.closest('[data-delete-event]');
+  if (delEv) {
+    if (confirm('Bu olay kaydını silmek istiyor musunuz?')) {
+      deleteEvent(delEv.getAttribute('data-delete-event'));
+      renderCurrentView();
+      showToast('Olay kaydı silindi.');
+    }
+    return;
+  }
+
+  const editMed = e.target.closest('[data-edit-med]');
+  if (editMed) return openMedModal(editMed.getAttribute('data-edit-med'));
+
+  const changeMed = e.target.closest('[data-change-dose]');
+  if (changeMed) return openMedModal(null, changeMed.getAttribute('data-change-dose'));
+
+  const delMed = e.target.closest('[data-delete-med]');
+  if (delMed) {
+    if (confirm('Bu ilaç kaydını silmek istiyor musunuz?')) {
+      deleteMedication(delMed.getAttribute('data-delete-med'));
+      renderCurrentView();
+      showToast('İlaç kaydı silindi.');
+    }
+    return;
+  }
+
+  const editLab = e.target.closest('[data-edit-lab]');
+  if (editLab) return openLabModal(editLab.getAttribute('data-edit-lab'));
+
+  const delLab = e.target.closest('[data-delete-lab]');
+  if (delLab) {
+    if (confirm('Bu tetkik kaydını silmek istiyor musunuz?')) {
+      deleteLab(delLab.getAttribute('data-delete-lab'));
+      renderCurrentView();
+      showToast('Tetkik kaydı silindi.');
+    }
+  }
+});
+
+// Form Submissions
+document.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const form = e.target;
+
+  if (form.id === 'event-form') {
+    const fd = new FormData(form);
+    const editId = form.getAttribute('data-edit-id');
+    saveEvent({
+      id: editId || undefined,
+      dateTime: fd.get('dateTime'),
+      type: fd.get('type'),
+      durationMinutes: fd.get('durationMinutes'),
+      severity: fd.get('severity'),
+      consciousnessLost: fd.get('consciousnessLost') === 'on',
+      injury: fd.get('injury') === 'on',
+      triggers: fd.getAll('triggers'),
+      beforeNotes: fd.get('beforeNotes'),
+      duringNotes: fd.get('duringNotes'),
+      afterNotes: fd.get('afterNotes')
+    });
+    closeModal();
+    renderCurrentView();
+    showToast(editId ? 'Olay güncellendi.' : 'Olay kaydedildi.');
+  } else if (form.id === 'med-form') {
+    const fd = new FormData(form);
+    const editId = form.getAttribute('data-edit-id');
+    const changeFrom = form.getAttribute('data-change-from');
+    const payload = {
+      id: editId || undefined,
+      name: fd.get('name').trim(),
+      activeIngredient: fd.get('activeIngredient').trim(),
+      unitStrength: Number(fd.get('unitStrength')) || 0,
+      unitLabel: fd.get('unitLabel'),
+      startDate: fd.get('startDate'),
+      endDate: fd.get('endDate') || null,
+      doses: {
+        morning: Number(fd.get('morning')) || 0,
+        noon: Number(fd.get('noon')) || 0,
+        evening: Number(fd.get('evening')) || 0,
+        night: Number(fd.get('night')) || 0
+      },
+      doctorNote: fd.get('doctorNote').trim()
+    };
+    if (changeFrom) {
+      changeMedicationDose(changeFrom, payload);
+      showToast('Yeni doz rejimi başlatıldı.');
+    } else {
+      saveMedication(payload);
+      showToast(editId ? 'İlaç rejimi güncellendi.' : 'İlaç eklendi.');
+    }
+    closeModal();
+    renderCurrentView();
+  } else if (form.id === 'lab-form') {
+    const fd = new FormData(form);
+    const editId = form.getAttribute('data-edit-id');
+    saveLab({
+      id: editId || undefined,
+      date: fd.get('date'),
+      category: fd.get('category'),
+      title: fd.get('title').trim(),
+      value: fd.get('value').trim(),
+      unit: fd.get('unit').trim(),
+      referenceRange: fd.get('referenceRange').trim(),
+      notes: fd.get('notes').trim()
+    });
+    closeModal();
+    renderCurrentView();
+    showToast('Tetkik kaydedildi.');
+  } else if (form.id === 'profile-form') {
+    const fd = new FormData(form);
+    saveProfile({
+      patientName: fd.get('patientName').trim(),
+      birthDate: fd.get('birthDate'),
+      bloodType: fd.get('bloodType').trim(),
+      allergies: fd.get('allergies').trim(),
+      emergencyContactName: fd.get('emergencyContactName').trim(),
+      emergencyContactPhone: fd.get('emergencyContactPhone').trim(),
+      doctorName: fd.get('doctorName').trim(),
+      doctorPhone: fd.get('doctorPhone').trim(),
+      notes: fd.get('notes').trim()
+    });
+    showToast('Hasta profili ve acil kart kaydedildi.');
+  }
+});
+
+// Select & File Restore
+document.addEventListener('change', async (e) => {
+  if (e.target.id === 'event-type-select') {
+    eventTypeFilter = e.target.value;
+    renderCurrentView();
+    return;
+  }
+  if (e.target.id === 'import-json-input') {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      importJSONString(text);
+      applyTheme();
+      renderCurrentView();
+      showToast('Yedek başarıyla geri yüklendi.');
+    } catch (err) {
+      alert('Yedek yüklenemedi: ' + err.message);
+    }
+    e.target.value = '';
+  }
+});
+
+// Topbar & Sidebar Static Controls
+document.getElementById('btn-quick-add').addEventListener('click', () => openEventModal());
+document.getElementById('btn-ice-sidebar').addEventListener('click', () => openICEModal());
+document.getElementById('btn-ice-top').addEventListener('click', () => openICEModal());
+document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+  const next = getState().settings.theme === 'dark' ? 'light' : 'dark';
+  setTheme(next);
+  applyTheme();
+});
+
+// PWA Install Prompt
+const installBtn = document.getElementById('btn-install-pwa');
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  installBtn.classList.remove('hidden');
+});
+
+installBtn.addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  installBtn.classList.add('hidden');
+});
+
+// Register Service Worker
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch((err) => {
+      console.warn('SW kaydı yapılamadı:', err);
+    });
+  });
+}
+
+// Init
+initSwipeGestures();
+applyTheme();
+switchTab('dashboard');

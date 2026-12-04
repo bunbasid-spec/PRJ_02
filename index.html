@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1114" />
+  <meta name="description" content="Epilepsi hastaları için nöbet/senkop mesafe takibi, dönem bazlı ilaç rejimi, tahlil ve doktor raporu PWA uygulaması." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="EpiTakip" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <title>EpiTakip — Nöbet & İlaç Günlüğü</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar no-print" aria-label="Ana Menü">
+      <div class="brand">
+        <img src="./icons/icon-192.png" alt="EpiTakip" class="brand-icon" />
+        <div>
+          <div class="brand-title">EpiTakip</div>
+          <div class="brand-sub">Nöbet & İlaç Günlüğü</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" id="desktop-nav">
+        <button class="nav-item active" data-tab="dashboard">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          <span>Özet</span>
+        </button>
+        <button class="nav-item" data-tab="events">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span>Olaylar & Mesafe</span>
+        </button>
+        <button class="nav-item" data-tab="meds">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
+          <span>İlaç Rejimi</span>
+        </button>
+        <button class="nav-item" data-tab="labs">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          <span>Analiz & Tahlil</span>
+        </button>
+        <button class="nav-item" data-tab="reports">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>Rapor & Yedek</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="btn btn-emergency-outline btn-block" id="btn-ice-sidebar">
+          🆘 Acil Durum Kartı
+        </button>
+        <button class="btn btn-ghost btn-block" id="btn-theme-toggle" title="Tema Değiştir">
+          🌓 Tema Değiştir
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-wrap">
+      <!-- Top Header -->
+      <header class="topbar no-print">
+        <div class="topbar-left">
+          <img src="./icons/icon-192.png" alt="EpiTakip" class="mobile-logo" />
+          <div>
+            <h1 class="page-title" id="page-title">Özet</h1>
+            <p class="page-subtitle" id="page-subtitle">Nöbetsiz geçen süre ve aktif ilaç durumu</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-install hidden" id="btn-install-pwa">📲 Uygulamayı Kur</button>
+          <button class="btn btn-emergency mobile-only-btn" id="btn-ice-top" title="Acil Durum Kartı">🆘</button>
+          <button class="btn btn-primary" id="btn-quick-add">
+            <span>+</span> <span class="hide-xs">Olay Ekle</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Dynamic View -->
+      <main class="content-area no-print" id="app-content">
+        <!-- Rendered by views.js -->
+      </main>
+
+      <!-- Print-only Report Container -->
+      <section class="print-only" id="print-area"></section>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="bottom-nav no-print" id="mobile-nav" aria-label="Mobil Menü">
+      <button class="bottom-item active" data-tab="dashboard">
+        <svg class="b-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        <span class="b-lbl">Özet</span>
+      </button>
+      <button class="bottom-item" data-tab="events">
+        <svg class="b-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <span class="b-lbl">Olaylar</span>
+      </button>
+      <button class="bottom-item" data-tab="meds">
+        <svg class="b-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
+        <span class="b-lbl">İlaçlar</span>
+      </button>
+      <button class="bottom-item" data-tab="labs">
+        <svg class="b-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        <span class="b-lbl">Analiz</span>
+      </button>
+      <button class="bottom-item" data-tab="reports">
+        <svg class="b-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span class="b-lbl">Rapor</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modal Container -->
+  <div class="modal-backdrop hidden no-print" id="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card" id="modal-card">
+      <!-- Rendered dynamically -->
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container no-print" id="toast-container"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
