@@ -11,7 +11,8 @@ import {
   formatDateTR,
   formatDateTimeTR,
   diffCalendar,
-  todayISO
+  todayISO,
+  icon
 } from './utils.js';
 import {
   renderMonthlyChart,
@@ -95,7 +96,7 @@ export function renderDashboard() {
     <div class="grid-2">
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">💊 Güncel Günlük İlaç Düzeni</h2>
+          <h2 class="card-title">${icon('pill')} Güncel Günlük İlaç Düzeni</h2>
           <button class="btn btn-secondary btn-sm" data-nav="meds">Tümünü Yönet</button>
         </div>
         ${activeMeds.length ? activeMeds.map((m) => {
@@ -122,7 +123,7 @@ export function renderDashboard() {
 
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">⚡ Son Kayıtlar</h2>
+          <h2 class="card-title">${icon('zap')} Son Kayıtlar</h2>
           <button class="btn btn-secondary btn-sm" data-nav="events">Zaman Çizelgesi</button>
         </div>
         ${events.length ? events.slice(0, 3).map((ev) => {
@@ -204,7 +205,7 @@ export function renderEvents(typeFilter = 'all') {
               <div class="event-date">${escapeHtml(formatDateTimeTR(ev.dateTime))}</div>
               <div class="event-meta">
                 <span class="badge ${meta.badge}">${escapeHtml(meta.label)}</span>
-                ${ev.durationMinutes ? `<span class="badge">⏱ ${escapeHtml(ev.durationMinutes)} dk</span>` : ''}
+                ${ev.durationMinutes ? `<span class="badge">${icon('clock', 'ico-sm')} ${escapeHtml(ev.durationMinutes)} dk</span>` : ''}
                 ${ev.severity ? `<span class="badge">Şiddet: ${escapeHtml(ev.severity)}</span>` : ''}
               </div>
             </div>
@@ -216,7 +217,7 @@ export function renderEvents(typeFilter = 'all') {
               <div class="event-meta" style="margin-top:0;">
                 ${ev.consciousnessLost ? `<span class="badge badge-danger">Bilinç Kaybı</span>` : ''}
                 ${ev.injury ? `<span class="badge badge-warning">Düşme / Yaralanma</span>` : ''}
-                ${(ev.triggers || []).map((tr) => `<span class="badge">⚡ ${escapeHtml(tr)}</span>`).join('')}
+                ${(ev.triggers || []).map((tr) => `<span class="badge">${icon('zap', 'ico-sm')} ${escapeHtml(tr)}</span>`).join('')}
               </div>
             ` : ''}
 
@@ -229,7 +230,7 @@ export function renderEvents(typeFilter = 'all') {
             ` : '<div class="event-notes" style="color:var(--text-muted);">Ek detay notu girilmemiş.</div>'}
 
             <div class="event-meds-snapshot">
-              💊 <strong>O tarihteki ilaç rejimi:</strong> ${escapeHtml(medSummary)}
+              ${icon('pill', 'ico-sm')} <strong>O tarihteki ilaç rejimi:</strong> ${escapeHtml(medSummary)}
             </div>
           </div>
         </article>
@@ -259,7 +260,7 @@ export function renderMeds() {
     <div class="card">
       <div class="card-header">
         <div>
-          <h2 class="card-title">💊 Aktif İlaç Rejimi</h2>
+          <h2 class="card-title">${icon('pill')} Aktif İlaç Rejimi</h2>
           <div style="font-size:0.82rem;color:var(--text-muted);">Her gün giriş yapmanıza gerek yok • Doz Değiştir / Düzenle / Sil için sola kaydırın</div>
         </div>
         <button class="btn btn-primary btn-sm" data-action="open-med-modal">+ Yeni İlaç Ekle</button>
@@ -312,7 +313,7 @@ export function renderMeds() {
                 </div>
               </div>
 
-              ${m.doctorNote ? `<div style="font-size:0.84rem;color:var(--text-muted);">📝 ${escapeHtml(m.doctorNote)}</div>` : ''}
+              ${m.doctorNote ? `<div style="font-size:0.84rem;color:var(--text-muted);">${icon('note', 'ico-sm')} ${escapeHtml(m.doctorNote)}</div>` : ''}
             </div>
           </div>
         `;
@@ -323,7 +324,7 @@ export function renderMeds() {
     ${activeMeds.length ? `
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">🩺 Doktor Sunum Özeti (Günlük İlaç Tablosu)</h2>
+          <h2 class="card-title">${icon('stethoscope')} Doktor Sunum Özeti (Günlük İlaç Tablosu)</h2>
         </div>
         <div class="table-wrap">
           <table>
@@ -361,7 +362,7 @@ export function renderMeds() {
     <!-- Geçmiş İlaç Dozları -->
     <div class="card">
       <div class="card-header">
-        <h2 class="card-title">🕰️ Geçmiş Doz Değişiklikleri</h2>
+        <h2 class="card-title">${icon('history')} Geçmiş Doz Değişiklikleri</h2>
       </div>
       ${pastMeds.length ? pastMeds.map((m) => {
         const stats = getMedDailyStats(m);
@@ -371,7 +372,7 @@ export function renderMeds() {
               <strong>${escapeHtml(m.name)}</strong> (${stats.totalStrength} ${escapeHtml(m.unitLabel)}/gün)
               <div style="font-size:0.8rem;color:var(--text-muted);">${escapeHtml(formatDateTR(m.startDate))} → ${escapeHtml(formatDateTR(m.endDate))}</div>
             </div>
-            <button class="btn btn-ghost btn-sm" data-delete-med="${m.id}">🗑</button>
+            <button class="btn btn-ghost btn-sm" data-delete-med="${m.id}" title="Sil">${icon('trash')}</button>
           </div>
         `;
       }).join('') : '<div class="empty-state" style="padding:18px;">Henüz sonlandırılmış eski ilaç dönemi yok.</div>'}
@@ -386,7 +387,7 @@ export function renderLabs() {
   return `
     <div class="card">
       <div class="card-header">
-        <h2 class="card-title">📊 Son 12 Ay Olay Sıklığı ve İlaç Değişimleri</h2>
+        <h2 class="card-title">${icon('chart')} Son 12 Ay Olay Sıklığı ve İlaç Değişimleri</h2>
       </div>
       ${renderMonthlyChart(state.events, state.medications)}
     </div>
@@ -394,14 +395,14 @@ export function renderLabs() {
     <div class="grid-2">
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">🕒 Saat Dilimi Dağılımı</h2>
+          <h2 class="card-title">${icon('clock')} Saat Dilimi Dağılımı</h2>
         </div>
         ${renderTimeOfDayChart(state.events)}
       </div>
 
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">⚡ Öne Çıkan Tetikleyiciler</h2>
+          <h2 class="card-title">${icon('zap')} Öne Çıkan Tetikleyiciler</h2>
         </div>
         ${renderTriggersChart(state.events)}
       </div>
@@ -409,7 +410,7 @@ export function renderLabs() {
 
     <div class="card">
       <div class="card-header">
-        <h2 class="card-title">🧪 İlaç Kan Seviyeleri, EEG / MR ve Tetkikler</h2>
+        <h2 class="card-title">${icon('flask')} İlaç Kan Seviyeleri, EEG / MR ve Tetkikler</h2>
         <button class="btn btn-primary btn-sm" data-action="open-lab-modal">+ Tetkik / Sonuç Ekle</button>
       </div>
       ${labs.length ? `
@@ -459,7 +460,7 @@ export function renderReports() {
       <!-- Doktor Raporu -->
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">🩺 Doktor Raporu (PDF / Yazdır)</h2>
+          <h2 class="card-title">${icon('stethoscope')} Doktor Raporu (PDF / Yazdır)</h2>
         </div>
         <p style="font-size:0.88rem;color:var(--text-muted);margin-top:0;">
           Nöroloji muayenesi öncesi seçtiğiniz döneme ait nöbet/senkop aralığı, ilaç rejimi ve tahlil özetini tek sayfalık PDF olarak oluşturur.
@@ -473,26 +474,26 @@ export function renderReports() {
             <option value="all">Tüm Geçmiş</option>
           </select>
         </div>
-        <button class="btn btn-primary btn-block" data-action="print-report">🖨️ Raporu Oluştur / PDF Kaydet</button>
+        <button class="btn btn-primary btn-block" data-action="print-report">${icon('printer')} Raporu Oluştur / PDF Kaydet</button>
       </div>
 
       <!-- Yedekleme & Google Tablolar -->
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">💾 Yedekleme ve Google Tablolar (CSV)</h2>
+          <h2 class="card-title">${icon('save')} Yedekleme ve Google Tablolar (CSV)</h2>
         </div>
         <p style="font-size:0.88rem;color:var(--text-muted);margin-top:0;">
           Tüm veriler cihazınızda yerel olarak saklanır (diğer uygulamalarınızla karışmaz). Düzenli yedek almanız önerilir.
         </p>
         <div style="display:flex;flex-direction:column;gap:8px;">
-          <button class="btn btn-primary" data-action="export-json">⬇️ Tam Yedek İndir (JSON)</button>
+          <button class="btn btn-primary" data-action="export-json">${icon('download')} Tam Yedek İndir (JSON)</button>
           <label class="btn btn-secondary" style="cursor:pointer;">
-            ⬆️ Yedekten Geri Yükle (JSON)
+            ${icon('upload')} Yedekten Geri Yükle (JSON)
             <input type="file" id="import-json-input" accept=".json,application/json" style="display:none;" />
           </label>
           <div class="grid-2" style="gap:8px;margin-top:4px;">
-            <button class="btn btn-secondary btn-sm" data-action="export-events-csv">📊 Olaylar CSV (Google Tablolar)</button>
-            <button class="btn btn-secondary btn-sm" data-action="export-meds-csv">💊 İlaçlar CSV (Google Tablolar)</button>
+            <button class="btn btn-secondary btn-sm" data-action="export-events-csv">${icon('table')} Olaylar CSV (Google Tablolar)</button>
+            <button class="btn btn-secondary btn-sm" data-action="export-meds-csv">${icon('pill')} İlaçlar CSV (Google Tablolar)</button>
           </div>
         </div>
       </div>
@@ -501,7 +502,7 @@ export function renderReports() {
     <!-- Acil Durum Kartı (ICE) Ayarları -->
     <div class="card">
       <div class="card-header">
-        <h2 class="card-title">🆘 Hasta Profili & Acil Durum Kartı (ICE)</h2>
+        <h2 class="card-title">${icon('alert')} Hasta Profili & Acil Durum Kartı (ICE)</h2>
         <button class="btn btn-emergency btn-sm" data-action="open-ice-modal">Kartı Görüntüle</button>
       </div>
       <form id="profile-form" class="form-grid">

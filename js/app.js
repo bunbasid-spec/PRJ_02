@@ -26,7 +26,8 @@ import {
   todayISO,
   nowDateTimeLocal,
   showToast,
-  downloadFile
+  downloadFile,
+  icon
 } from './utils.js';
 import {
   renderDashboard,
@@ -195,7 +196,7 @@ function openEventModal(editId = null) {
   openModal(`
     <div class="modal-header">
       <h3 class="modal-title">${existing ? 'Olayı Düzenle' : 'Yeni Olay / Nöbet Kaydet'}</h3>
-      <button class="btn btn-ghost btn-sm" data-close-modal>✕</button>
+      <button class="btn btn-ghost btn-sm" data-close-modal aria-label="Kapat">${icon('close')}</button>
     </div>
     <form id="event-form" data-edit-id="${existing ? existing.id : ''}">
       <div class="form-grid">
@@ -286,7 +287,7 @@ function openMedModal(editId = null, changeFromId = null) {
   openModal(`
     <div class="modal-header">
       <h3 class="modal-title">${escapeHtml(title)}</h3>
-      <button class="btn btn-ghost btn-sm" data-close-modal>✕</button>
+      <button class="btn btn-ghost btn-sm" data-close-modal aria-label="Kapat">${icon('close')}</button>
     </div>
     ${changeFromId ? `<p style="font-size:0.84rem;color:var(--text-muted);margin-top:0;">Yeni doz ${escapeHtml(startVal)} tarihinden itibaren aktif olacak, önceki doz bir gün önce otomatik sonlandırılacaktır.</p>` : ''}
     <form id="med-form" data-edit-id="${editId || ''}" data-change-from="${changeFromId || ''}">
@@ -369,7 +370,7 @@ function openLabModal(editId = null) {
   openModal(`
     <div class="modal-header">
       <h3 class="modal-title">${existing ? 'Tetkik Düzenle' : 'Yeni Tetkik / Kan Seviyesi Ekle'}</h3>
-      <button class="btn btn-ghost btn-sm" data-close-modal>✕</button>
+      <button class="btn btn-ghost btn-sm" data-close-modal aria-label="Kapat">${icon('close')}</button>
     </div>
     <form id="lab-form" data-edit-id="${existing ? existing.id : ''}">
       <div class="form-grid">
@@ -417,8 +418,8 @@ function openICEModal() {
   const activeMeds = getActiveMedicationsAt(todayISO());
   openModal(`
     <div class="modal-header">
-      <h3 class="modal-title" style="color:var(--danger);">🆘 Acil Durum Kartı (ICE)</h3>
-      <button class="btn btn-ghost btn-sm" data-close-modal>✕</button>
+      <h3 class="modal-title" style="color:var(--danger);">${icon('alert')} Acil Durum Kartı (ICE)</h3>
+      <button class="btn btn-ghost btn-sm" data-close-modal aria-label="Kapat">${icon('close')}</button>
     </div>
     <div style="background:var(--danger-soft);padding:14px;border-radius:var(--radius-sm);margin-bottom:14px;">
       <div style="font-size:1.1rem;font-weight:800;">${escapeHtml(p.patientName || 'Hasta Adı Girilmedi')}</div>

@@ -65,9 +65,9 @@ export function renderMonthlyChart(events, medications) {
         ${bars}
       </svg>
     </div>
-    <div style="font-size:0.78rem;color:var(--text-muted);margin-top:6px;display:flex;gap:16px;flex-wrap:wrap;">
-      <span>🟩 Sütunlar: Aylık olay sayısı</span>
-      <span>🔵 Kesikli mavi çizgi: İlaç başlangıcı / doz değişimi</span>
+    <div style="font-size:0.78rem;color:var(--text-muted);margin-top:8px;display:flex;gap:16px;flex-wrap:wrap;align-items:center;">
+      <span style="display:inline-flex;align-items:center;gap:6px;"><svg width="10" height="10" viewBox="0 0 10 10"><rect width="10" height="10" rx="2" fill="#0f766e"/></svg> Sütunlar: Aylık olay sayısı</span>
+      <span style="display:inline-flex;align-items:center;gap:6px;"><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="#0284c7"/></svg> Kesikli mavi çizgi: İlaç başlangıcı / doz değişimi</span>
     </div>
   `;
 }
