@@ -41,6 +41,17 @@ function getLongestStreak(sortedDescEvents, lang) {
   return best;
 }
 
+function formatGaugeLines(diff, lang) {
+  const yLbl = diff.years === 1 ? t(lang, 'units.year') : t(lang, 'units.years');
+  const mLbl = diff.months === 1 ? t(lang, 'units.month') : t(lang, 'units.months');
+  const dLbl = diff.days === 1 ? t(lang, 'units.day') : t(lang, 'units.days');
+  const lines = [];
+  if (diff.years > 0) lines.push(`${diff.years} ${yLbl}`);
+  if (diff.months > 0) lines.push(`${diff.months} ${mLbl}`);
+  if (diff.days > 0 || lines.length === 0) lines.push(`${diff.days} ${dLbl}`);
+  return lines;
+}
+
 export function renderDashboard() {
   const state = getState();
   const lang = getLang(state);
@@ -79,7 +90,9 @@ export function renderDashboard() {
         <div class="gauge-wrap">
           ${renderSegmentedGauge(sinceLatest.totalDays)}
           <div class="gauge-center">
-            <div class="hero-value">${escapeHtml(sinceLatest.formatted)}</div>
+            <div class="hero-value ${sinceLatest.years > 0 ? 'has-years' : ''}">
+              ${formatGaugeLines(sinceLatest, lang).map((line) => `<span class="hero-line">${escapeHtml(line)}</span>`).join('')}
+            </div>
           </div>
         </div>
         <div class="trend-pill">
@@ -331,8 +344,11 @@ export function renderMeds() {
                 <div>
                   <strong style="font-size:1.05rem;">${escapeHtml(m.name)}</strong>
                   ${m.activeIngredient ? `<span style="color:var(--text-muted);font-size:0.86rem;"> (${escapeHtml(m.activeIngredient)})</span>` : ''}
-                  <div style="font-size:0.82rem;color:var(--text-muted);margin-top:3px;">
-                    ${escapeHtml(t(lang, 'meds.start'))}: <strong>${escapeHtml(formatDateTR(m.startDate, lang))}</strong> • ${escapeHtml(t(lang, 'meds.unit'))}: ${escapeHtml(m.unitStrength)} ${escapeHtml(m.unitLabel)}
+                  <div style="font-size:0.82rem;color:var(--text-muted);margin-top:4px;">
+                    ${escapeHtml(t(lang, 'meds.start'))}: <strong>${escapeHtml(formatDateTR(m.startDate, lang))}</strong>
+                  </div>
+                  <div style="font-size:0.82rem;color:var(--text-muted);margin-top:2px;">
+                    ${escapeHtml(t(lang, 'meds.unit'))}: <strong>${escapeHtml(m.unitStrength)} ${escapeHtml(m.unitLabel)}</strong>
                   </div>
                   ${usage ? `
                     <div style="font-size:0.84rem;color:var(--primary-soft-text);margin-top:3px;font-weight:600;">

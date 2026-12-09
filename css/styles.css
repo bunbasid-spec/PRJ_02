@@ -499,18 +499,31 @@ html, body {
 
 .gauge-center {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 10px;
+  left: 36px;
+  right: 36px;
+  bottom: 8px;
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
 }
 
 .hero-value {
-  font-size: 2.15rem;
+  font-size: 1.7rem;
   font-weight: 600;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
-  line-height: 1.1;
+  line-height: 1.15;
+}
+
+.hero-value.has-years {
+  font-size: 1.38rem;
+  line-height: 1.14;
+}
+
+.hero-line {
+  display: block;
 }
 
 .hero-sub {
@@ -1214,6 +1227,9 @@ input:focus, select:focus, textarea:focus {
     display: none;
   }
   .hero-value {
-    font-size: 1.75rem;
+    font-size: 1.45rem;
+  }
+  .hero-value.has-years {
+    font-size: 1.22rem;
   }
 }
