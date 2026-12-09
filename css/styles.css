@@ -182,9 +182,18 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  position: sticky;
+  position: fixed;
   top: 0;
-  z-index: 20;
+  left: var(--sidebar-w);
+  right: 0;
+  z-index: 30;
+}
+
+.content-area {
+  padding: calc(88px + env(safe-area-inset-top, 0px)) 22px 22px;
+  max-width: 1100px;
+  width: 100%;
+  margin: 0 auto;
 }
 
 [data-theme="dark"] .topbar {
@@ -225,13 +234,6 @@ html, body {
   flex-shrink: 0;
 }
 
-.content-area {
-  padding: 22px;
-  max-width: 1100px;
-  width: 100%;
-  margin: 0 auto;
-}
-
 /* Mobile Bottom Nav — True pill shape for iPhone safe area */
 .bottom-fade-blur {
   display: none;
@@ -239,7 +241,7 @@ html, body {
   left: 0;
   right: 0;
   bottom: 0;
-  height: calc(108px + env(safe-area-inset-bottom, 0px));
+  height: calc(64px + max(12px, calc(env(safe-area-inset-bottom, 0px) - 18px)));
   z-index: 35;
   pointer-events: none;
   background: linear-gradient(to bottom, rgba(245, 246, 244, 0) 0%, rgba(245, 246, 244, 0.72) 55%, rgba(245, 246, 244, 0.98) 100%);
@@ -1152,10 +1154,11 @@ input:focus, select:focus, textarea:focus {
     display: inline-flex;
   }
   .topbar {
+    left: 0;
     padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px;
   }
   .content-area {
-    padding: 16px;
+    padding: calc(78px + env(safe-area-inset-top, 0px)) 16px 16px;
   }
   .grid-2, .grid-3, .form-grid {
     grid-template-columns: 1fr;
