@@ -37,19 +37,50 @@ export function renderSegmentedGauge(totalDays) {
   `;
 }
 
-export function renderMonthlyChart(events, medications) {
+export function renderMonthlyChart(events, medications, rangeMonths = 12, isFullscreen = false) {
   const lang = getLang(getState());
   if (!events.length) {
     return `<div class="empty-state">${escapeHtml(t(lang, 'labs.needOneEvent'))}</div>`;
   }
 
   const now = new Date();
+  let totalMonths = 12;
+
+  if (rangeMonths === 'all') {
+    const allDates = [
+      ...events.map((e) => e.dateTime),
+      ...medications.map((m) => m.startDate)
+    ].filter(Boolean).sort();
+    if (allDates.length) {
+      const first = new Date(allDates[0]);
+      const diffM = (now.getFullYear() - first.getFullYear()) * 12 + (now.getMonth() - first.getMonth()) + 1;
+      totalMonths = Math.max(6, Math.min(120, diffM));
+    }
+  } else {
+    totalMonths = Math.max(6, Number(rangeMonths) || 12);
+  }
+
   const months = [];
-  for (let i = 11; i >= 0; i--) {
+  for (let i = totalMonths - 1; i >= 0; i--) {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    const label = d.toLocaleDateString(getLocaleCode(lang), { month: 'short' });
-    months.push({ key, label, count: 0, medChanges: [] });
+    const shortMon = d.toLocaleDateString(getLocaleCode(lang), { month: 'short' });
+    const shortYr = `'${String(d.getFullYear()).slice(-2)}`;
+    const isJan = d.getMonth() === 0;
+    const isJul = d.getMonth() === 6;
+
+    let label = '';
+    if (totalMonths <= 12) label = shortMon;
+    else if (totalMonths <= 24) label = isJan ? shortYr : (isJul ? shortMon : (isFullscreen && d.getMonth() % 3 === 0 ? shortMon : ''));
+    else label = isJan ? shortYr : (isFullscreen && totalMonths <= 48 && isJul ? shortMon : '');
+
+    months.push({
+      key,
+      fullLabel: `${shortMon} ${d.getFullYear()}`,
+      label,
+      count: 0,
+      medChanges: []
+    });
   }
 
   for (const ev of events) {
@@ -65,16 +96,16 @@ export function renderMonthlyChart(events, medications) {
   }
 
   const maxCount = Math.max(2, ...months.map((m) => m.count));
-  const w = 640;
-  const h = 210;
-  const padL = 24;
-  const padR = 16;
-  const padT = 28;
-  const padB = 34;
+  const w = isFullscreen ? 760 : 360;
+  const h = isFullscreen ? 280 : 190;
+  const padL = isFullscreen ? 14 : 8;
+  const padR = isFullscreen ? 14 : 8;
+  const padT = isFullscreen ? 32 : 26;
+  const padB = isFullscreen ? 36 : 30;
   const chartW = w - padL - padR;
   const chartH = h - padT - padB;
   const step = chartW / months.length;
-  const barW = Math.min(22, step * 0.48);
+  const barW = Math.min(isFullscreen ? 26 : 20, Math.max(isFullscreen ? 5 : 2.6, step * 0.62));
 
   const bars = months.map((m, idx) => {
     const x = padL + idx * step + (step - barW) / 2;
@@ -82,27 +113,27 @@ export function renderMonthlyChart(events, medications) {
     const y = padT + chartH - barH;
     const cx = padL + idx * step + step / 2;
     const medMarker = m.medChanges.length
-      ? `<line x1="${cx}" y1="${padT - 10}" x2="${cx}" y2="${padT + chartH}" stroke="var(--text)" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.45" />
-         <circle cx="${cx}" cy="${padT - 10}" r="4.5" fill="var(--text)"><title>${escapeHtml(t(lang, 'labs.medChangeTip'))}: ${escapeHtml(m.medChanges.join(', '))}</title></circle>`
+      ? `<line x1="${cx}" y1="${padT - 9}" x2="${cx}" y2="${padT + chartH}" stroke="var(--text)" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.45" />
+         <circle cx="${cx}" cy="${padT - 9}" r="${totalMonths > 24 ? 2.8 : 3.8}" fill="var(--text)"><title>${escapeHtml(m.fullLabel)} — ${escapeHtml(t(lang, 'labs.medChangeTip'))}: ${escapeHtml(m.medChanges.join(', '))}</title></circle>`
       : '';
     return `
       ${medMarker}
       <rect x="${x}" y="${padT}" width="${barW}" height="${chartH}" rx="${barW / 2}" fill="var(--surface-2)" />
       ${m.count > 0 ? `<rect x="${x}" y="${y}" width="${barW}" height="${Math.max(barH, barW)}" rx="${barW / 2}" fill="var(--lime)">
-        <title>${m.label}: ${m.count} ${escapeHtml(t(lang, 'units.eventWord'))}</title>
+        <title>${escapeHtml(m.fullLabel)}: ${m.count} ${escapeHtml(t(lang, 'units.eventWord'))}</title>
       </rect>` : ''}
-      ${m.count > 0 ? `<text x="${cx}" y="${y - 6}" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">${m.count}</text>` : ''}
-      <text x="${cx}" y="${h - 10}" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">${escapeHtml(m.label)}</text>
+      ${m.count > 0 && (isFullscreen || totalMonths <= 24) ? `<text x="${cx}" y="${y - 5}" text-anchor="middle" font-size="${isFullscreen ? 11 : 9.5}" font-weight="700" fill="currentColor">${m.count}</text>` : ''}
+      ${m.label ? `<text x="${cx}" y="${h - 8}" text-anchor="middle" font-size="${isFullscreen ? 11 : 9.5}" fill="var(--text-muted)">${escapeHtml(m.label)}</text>` : ''}
     `;
   }).join('');
 
   return `
-    <div style="overflow-x:auto">
-      <svg viewBox="0 0 ${w} ${h}" style="width:100%;min-width:460px;height:auto;display:block;">
+    <div>
+      <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block;">
         ${bars}
       </svg>
     </div>
-    <div style="font-size:0.78rem;color:var(--text-muted);margin-top:8px;display:flex;gap:16px;flex-wrap:wrap;align-items:center;">
+    <div style="font-size:0.78rem;color:var(--text-muted);margin-top:8px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
       <span style="display:inline-flex;align-items:center;gap:6px;"><svg width="10" height="10" viewBox="0 0 10 10"><rect width="10" height="10" rx="5" fill="var(--lime)"/></svg> ${escapeHtml(t(lang, 'labs.legendBars'))}</span>
       <span style="display:inline-flex;align-items:center;gap:6px;"><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="var(--text)"/></svg> ${escapeHtml(t(lang, 'labs.legendMeds'))}</span>
     </div>

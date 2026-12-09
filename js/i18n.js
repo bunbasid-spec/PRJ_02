@@ -62,7 +62,7 @@ export const TRANSLATIONS = {
     dashboard: {
       welcomeTitle: 'Hoş Geldiniz!',
       welcomeBody: 'Uygulama şu an boş. İsterseniz nasıl göründüğünü görmek için örnek hasta verisi yükleyebilir veya doğrudan kendi kaydınızı ekleyebilirsiniz.',
-      sinceLatest: 'Son Olaydan Bu Yana Geçen Süre',
+      sinceLatest: 'Son Olaydan Bu Yana',
       totalDaysPrefix: 'Toplam',
       lastRecord: 'Son kayıt',
       noEventsYet: 'Henüz Olay Yok',
@@ -120,7 +120,7 @@ export const TRANSLATIONS = {
       deleted: 'İlaç kaydı silindi.'
     },
     labs: {
-      monthlyTitle: 'Son 12 Ay Olay Sıklığı ve İlaç Değişimleri',
+      monthlyTitle: 'Olay Sıklığı ve İlaç Değişimleri',
       timeOfDayTitle: 'Saat Dilimi Dağılımı',
       triggersTitle: 'Öne Çıkan Tetikleyiciler',
       labsTitle: 'İlaç Kan Seviyeleri, EEG / MR ve Tetkikler',
@@ -155,6 +155,10 @@ export const TRANSLATIONS = {
       r3: 'Son 3 Ay',
       r6: 'Son 6 Ay',
       r12: 'Son 1 Yıl',
+      r24: 'Son 2 Yıl',
+      r36: 'Son 3 Yıl',
+      r48: 'Son 4 Yıl',
+      r60: 'Son 5 Yıl',
       rAll: 'Tüm Geçmiş',
       backupTitle: 'Yedekleme ve Google Tablolar (CSV)',
       backupDesc: 'Tüm veriler cihazınızda yerel olarak saklanır (diğer uygulamalarınızla karışmaz). Düzenli yedek almanız önerilir.',
@@ -309,7 +313,7 @@ export const TRANSLATIONS = {
       deleted: 'Medication deleted.'
     },
     labs: {
-      monthlyTitle: 'Last 12 Months Event Frequency & Med Changes',
+      monthlyTitle: 'Event Frequency & Med Changes',
       timeOfDayTitle: 'Time of Day Distribution',
       triggersTitle: 'Top Triggers',
       labsTitle: 'Drug Blood Levels, EEG / MRI & Labs',
@@ -344,6 +348,10 @@ export const TRANSLATIONS = {
       r3: 'Last 3 Months',
       r6: 'Last 6 Months',
       r12: 'Last 1 Year',
+      r24: 'Last 2 Years',
+      r36: 'Last 3 Years',
+      r48: 'Last 4 Years',
+      r60: 'Last 5 Years',
       rAll: 'All History',
       backupTitle: 'Backup & Google Sheets (CSV)',
       backupDesc: 'All data is stored locally on your device. Regular backups are recommended.',
@@ -440,7 +448,7 @@ export const TRANSLATIONS = {
     dashboard: {
       welcomeTitle: 'Willkommen!',
       welcomeBody: 'Die App ist noch leer. Sie können Beispieldaten laden, um alle Funktionen zu testen, oder direkt eigene Einträge erstellen.',
-      sinceLatest: 'Zeit seit dem letzten Ereignis',
+      sinceLatest: 'Seit letztem Ereignis',
       totalDaysPrefix: 'Gesamt',
       lastRecord: 'Letzter Eintrag',
       noEventsYet: 'Noch keine Ereignisse',
@@ -498,7 +506,7 @@ export const TRANSLATIONS = {
       deleted: 'Medikament gelöscht.'
     },
     labs: {
-      monthlyTitle: 'Ereignishäufigkeit (12 Monate) & Medikationswechsel',
+      monthlyTitle: 'Ereignishäufigkeit & Medikationswechsel',
       timeOfDayTitle: 'Tageszeit-Verteilung',
       triggersTitle: 'Häufige Auslöser',
       labsTitle: 'Blutspiegel, EEG / MRT & Befunde',
@@ -533,6 +541,10 @@ export const TRANSLATIONS = {
       r3: 'Letzte 3 Monate',
       r6: 'Letzte 6 Monate',
       r12: 'Letztes Jahr',
+      r24: 'Letzte 2 Jahre',
+      r36: 'Letzte 3 Jahre',
+      r48: 'Letzte 4 Jahre',
+      r60: 'Letzte 5 Jahre',
       rAll: 'Gesamter Verlauf',
       backupTitle: 'Backup & Google Tabellen (CSV)',
       backupDesc: 'Alle Daten werden lokal auf Ihrem Gerät gespeichert. Regelmäßige Backups werden empfohlen.',

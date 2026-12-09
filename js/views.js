@@ -82,7 +82,8 @@ export function renderDashboard() {
           </div>
         </div>
         <div class="trend-pill">
-          <span>${escapeHtml(t(lang, 'dashboard.lastRecord'))}: ${escapeHtml(formatDateTimeTR(latest.dateTime, lang))} (${escapeHtml(getEventTypeLabel(latest.type, lang))})</span>
+          <span>${escapeHtml(t(lang, 'dashboard.lastRecord'))}: ${escapeHtml(formatDateTimeTR(latest.dateTime, lang))}</span>
+          <span class="trend-pill-sub">${escapeHtml(getEventTypeLabel(latest.type, lang))}</span>
         </div>
       ` : `
         <div class="gauge-wrap">
@@ -245,9 +246,13 @@ export function renderEvents(typeFilter = 'all') {
               <div class="event-date">${escapeHtml(formatDateTimeTR(ev.dateTime, lang))}</div>
               <div class="event-meta">
                 <span class="badge ${badge}">${escapeHtml(label)}</span>
-                ${ev.durationMinutes ? `<span class="badge">${icon('clock', 'ico-sm')} ${escapeHtml(ev.durationMinutes)} ${escapeHtml(t(lang, 'units.min'))}</span>` : ''}
-                ${ev.severity ? `<span class="badge">${escapeHtml(t(lang, 'events.severity'))}: ${escapeHtml(ev.severity)}</span>` : ''}
               </div>
+              ${(ev.durationMinutes || ev.severity) ? `
+                <div class="event-meta" style="margin-top:6px;">
+                  ${ev.durationMinutes ? `<span class="badge">${icon('clock', 'ico-sm')} ${escapeHtml(ev.durationMinutes)} ${escapeHtml(t(lang, 'units.min'))}</span>` : ''}
+                  ${ev.severity ? `<span class="badge">${escapeHtml(ev.severity)}</span>` : ''}
+                </div>
+              ` : ''}
             </div>
             <span class="event-chevron" aria-hidden="true">▾</span>
           </div>
@@ -366,7 +371,7 @@ export function renderMeds() {
         <div class="card-header">
           <h2 class="card-title">${icon('stethoscope')} ${escapeHtml(t(lang, 'meds.doctorTableTitle'))}</h2>
         </div>
-        <div class="table-wrap">
+        <div class="table-wrap desktop-table-wrap">
           <table>
             <thead>
               <tr>
@@ -396,6 +401,29 @@ export function renderMeds() {
             </tbody>
           </table>
         </div>
+        <div class="mobile-card-list">
+          ${activeMeds.map((m) => {
+            const d = m.doses || {};
+            const stats = getMedDailyStats(m);
+            return `
+              <div class="mobile-mini-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                  <div>
+                    <strong>${escapeHtml(m.name)}</strong>
+                    ${m.activeIngredient ? `<div style="font-size:0.76rem;color:var(--text-muted);">${escapeHtml(m.activeIngredient)}</div>` : ''}
+                  </div>
+                  <span class="badge badge-primary">${stats.totalStrength} ${escapeHtml(m.unitLabel)}</span>
+                </div>
+                <div class="mini-doses-row">
+                  <div class="mini-dose-pill"><span>${escapeHtml(t(lang, 'meds.morning'))}</span><strong>${d.morning || 0}</strong></div>
+                  <div class="mini-dose-pill"><span>${escapeHtml(t(lang, 'meds.noon'))}</span><strong>${d.noon || 0}</strong></div>
+                  <div class="mini-dose-pill"><span>${escapeHtml(t(lang, 'meds.evening'))}</span><strong>${d.evening || 0}</strong></div>
+                  <div class="mini-dose-pill"><span>${escapeHtml(t(lang, 'meds.night'))}</span><strong>${d.night || 0}</strong></div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
       </div>
     ` : ''}
 
@@ -419,7 +447,7 @@ export function renderMeds() {
   `;
 }
 
-export function renderLabs() {
+export function renderLabs(chartRangeMonths = 12) {
   const state = getState();
   const lang = getLang(state);
   const labs = [...state.labs].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
@@ -428,8 +456,20 @@ export function renderLabs() {
     <div class="card">
       <div class="card-header">
         <h2 class="card-title">${icon('chart')} ${escapeHtml(t(lang, 'labs.monthlyTitle'))}</h2>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <select id="chart-range-select" class="events-select" aria-label="${escapeHtml(t(lang, 'reports.rangeLabel'))}">
+            <option value="6" ${chartRangeMonths === 6 ? 'selected' : ''}>${escapeHtml(t(lang, 'reports.r6'))}</option>
+            <option value="12" ${chartRangeMonths === 12 ? 'selected' : ''}>${escapeHtml(t(lang, 'reports.r12'))}</option>
+            <option value="24" ${chartRangeMonths === 24 ? 'selected' : ''}>${escapeHtml(t(lang, 'reports.r24'))}</option>
+            <option value="36" ${chartRangeMonths === 36 ? 'selected' : ''}>${escapeHtml(t(lang, 'reports.r36'))}</option>
+            <option value="48" ${chartRangeMonths === 48 ? 'selected' : ''}>${escapeHtml(t(lang, 'reports.r48'))}</option>
+            <option value="60" ${chartRangeMonths === 60 ? 'selected' : ''}>${escapeHtml(t(lang, 'reports.r60'))}</option>
+            <option value="all" ${chartRangeMonths === 'all' ? 'selected' : ''}>${escapeHtml(t(lang, 'reports.rAll'))}</option>
+          </select>
+          <button class="btn btn-secondary btn-sm" data-action="chart-fullscreen" title="Tam Ekran" aria-label="Tam Ekran">${icon('maximize', 'ico-sm')}</button>
+        </div>
       </div>
-      ${renderMonthlyChart(state.events, state.medications)}
+      ${renderMonthlyChart(state.events, state.medications, chartRangeMonths)}
     </div>
 
     <div class="grid-2">
@@ -454,7 +494,7 @@ export function renderLabs() {
         <button class="btn btn-primary btn-sm" data-action="open-lab-modal">${escapeHtml(t(lang, 'actions.newLab'))}</button>
       </div>
       ${labs.length ? `
-        <div class="table-wrap">
+        <div class="table-wrap desktop-table-wrap">
           <table>
             <thead>
               <tr>
@@ -485,6 +525,29 @@ export function renderLabs() {
               }).join('')}
             </tbody>
           </table>
+        </div>
+        <div class="mobile-card-list">
+          ${labs.map((l) => {
+            const cat = t(lang, `labCategories.${l.category}`) || l.category;
+            return `
+              <div class="mobile-mini-card">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                  <strong>${escapeHtml(l.title)}</strong>
+                  ${l.value ? `<span class="badge badge-primary">${escapeHtml(l.value)} ${escapeHtml(l.unit || '')}</span>` : ''}
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:0.78rem;color:var(--text-muted);">
+                  <span>${escapeHtml(formatDateTR(l.date, lang))}</span>
+                  <span class="badge">${escapeHtml(cat)}</span>
+                  ${l.referenceRange ? `<span>Ref: ${escapeHtml(l.referenceRange)}</span>` : ''}
+                </div>
+                ${l.notes ? `<div style="font-size:0.8rem;color:var(--text-muted);margin-top:6px;">${escapeHtml(l.notes)}</div>` : ''}
+                <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:8px;">
+                  <button class="btn btn-secondary btn-sm" data-edit-lab="${l.id}">${escapeHtml(t(lang, 'actions.edit'))}</button>
+                  <button class="btn btn-danger btn-sm" data-delete-lab="${l.id}">${escapeHtml(t(lang, 'actions.delete'))}</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
         </div>
       ` : `<div class="empty-state">${escapeHtml(t(lang, 'labs.noLabs'))}</div>`}
     </div>
@@ -537,6 +600,10 @@ export function renderReports() {
             <option value="3">${escapeHtml(t(lang, 'reports.r3'))}</option>
             <option value="6" selected>${escapeHtml(t(lang, 'reports.r6'))}</option>
             <option value="12">${escapeHtml(t(lang, 'reports.r12'))}</option>
+            <option value="24">${escapeHtml(t(lang, 'reports.r24'))}</option>
+            <option value="36">${escapeHtml(t(lang, 'reports.r36'))}</option>
+            <option value="48">${escapeHtml(t(lang, 'reports.r48'))}</option>
+            <option value="60">${escapeHtml(t(lang, 'reports.r60'))}</option>
             <option value="all">${escapeHtml(t(lang, 'reports.rAll'))}</option>
           </select>
         </div>

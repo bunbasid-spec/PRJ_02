@@ -31,6 +31,7 @@ import {
   icon
 } from './utils.js';
 import { getLang, t } from './i18n.js';
+import { renderMonthlyChart } from './charts.js';
 import {
   renderDashboard,
   renderEvents,
@@ -42,13 +43,13 @@ import {
 
 let activeTab = 'dashboard';
 let eventTypeFilter = 'all';
+let chartRangeMonths = 12;
 let deferredPrompt = null;
 
 const appContent = document.getElementById('app-content');
 const modalBackdrop = document.getElementById('modal-backdrop');
 const modalCard = document.getElementById('modal-card');
 const pageTitle = document.getElementById('page-title');
-const pageSubtitle = document.getElementById('page-subtitle');
 
 function closeAllSwipes(except = null) {
   document.querySelectorAll('.swipe-item.open').forEach((item) => {
@@ -153,7 +154,6 @@ function applyLanguage() {
   });
 
   pageTitle.textContent = t(lang, `tabs.${activeTab}.title`);
-  pageSubtitle.textContent = t(lang, `tabs.${activeTab}.sub`);
 }
 
 function switchTab(tab) {
@@ -161,7 +161,6 @@ function switchTab(tab) {
   activeTab = tab;
   const lang = getLang(getState());
   pageTitle.textContent = t(lang, `tabs.${tab}.title`);
-  pageSubtitle.textContent = t(lang, `tabs.${tab}.sub`);
 
   document.querySelectorAll('[data-tab]').forEach((el) => {
     el.classList.toggle('active', el.getAttribute('data-tab') === tab);
@@ -174,7 +173,7 @@ function renderCurrentView() {
   if (activeTab === 'dashboard') appContent.innerHTML = renderDashboard();
   else if (activeTab === 'events') appContent.innerHTML = renderEvents(eventTypeFilter);
   else if (activeTab === 'meds') appContent.innerHTML = renderMeds();
-  else if (activeTab === 'labs') appContent.innerHTML = renderLabs();
+  else if (activeTab === 'labs') appContent.innerHTML = renderLabs(chartRangeMonths);
   else if (activeTab === 'reports') appContent.innerHTML = renderReports();
 }
 
@@ -467,6 +466,43 @@ function openICEModal() {
   `);
 }
 
+function openChartFullscreen() {
+  let overlay = document.getElementById('chart-fs-overlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'chart-fs-overlay';
+    overlay.className = 'chart-fs-overlay no-print';
+    document.body.appendChild(overlay);
+  }
+  const state = getState();
+  const lang = getLang(state);
+  overlay.innerHTML = `
+    <div class="chart-fs-header">
+      <h3 style="margin:0;font-size:1.05rem;">${icon('chart')} ${escapeHtml(t(lang, 'labs.monthlyTitle'))}</h3>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <select id="chart-range-fs" class="events-select">
+          <option value="6" ${chartRangeMonths === 6 ? 'selected' : ''}>${escapeHtml(t(lang, 'reports.r6'))}</option>
+          <option value="12" ${chartRangeMonths === 12 ? 'selected' : ''}>${escapeHtml(t(lang, 'reports.r12'))}</option>
+          <option value="24" ${chartRangeMonths === 24 ? 'selected' : ''}>${escapeHtml(t(lang, 'reports.r24'))}</option>
+          <option value="36" ${chartRangeMonths === 36 ? 'selected' : ''}>${escapeHtml(t(lang, 'reports.r36'))}</option>
+          <option value="48" ${chartRangeMonths === 48 ? 'selected' : ''}>${escapeHtml(t(lang, 'reports.r48'))}</option>
+          <option value="60" ${chartRangeMonths === 60 ? 'selected' : ''}>${escapeHtml(t(lang, 'reports.r60'))}</option>
+          <option value="all" ${chartRangeMonths === 'all' ? 'selected' : ''}>${escapeHtml(t(lang, 'reports.rAll'))}</option>
+        </select>
+        <button class="btn btn-secondary btn-sm" data-close-chart-fs aria-label="Kapat">${icon('close')}</button>
+      </div>
+    </div>
+    <div class="chart-fs-body">
+      ${renderMonthlyChart(state.events, state.medications, chartRangeMonths, true)}
+    </div>
+  `;
+}
+
+function closeChartFullscreen() {
+  const overlay = document.getElementById('chart-fs-overlay');
+  if (overlay) overlay.remove();
+}
+
 function openSettingsModal() {
   const state = getState();
   const lang = getLang(state);
@@ -519,6 +555,11 @@ document.addEventListener('click', (e) => {
     return;
   }
 
+  if (e.target.closest('[data-close-chart-fs]')) {
+    closeChartFullscreen();
+    return;
+  }
+
   if (e.target.closest('[data-close-modal]') || e.target === modalBackdrop) {
     closeModal();
     return;
@@ -542,6 +583,7 @@ document.addEventListener('click', (e) => {
     else if (action === 'open-med-modal') openMedModal();
     else if (action === 'open-lab-modal') openLabModal();
     else if (action === 'open-ice-modal') openICEModal();
+    else if (action === 'chart-fullscreen') openChartFullscreen();
     else if (action === 'export-json') {
       downloadFile(`epitakip-yedek-${todayISO()}.json`, exportJSONString(), 'application/json');
       showToast('Tam yedek (JSON) indirildi.');
@@ -704,6 +746,12 @@ document.addEventListener('change', async (e) => {
     renderCurrentView();
     return;
   }
+  if (e.target.id === 'chart-range-select' || e.target.id === 'chart-range-fs') {
+    chartRangeMonths = e.target.value === 'all' ? 'all' : (Number(e.target.value) || 12);
+    renderCurrentView();
+    if (e.target.id === 'chart-range-fs') openChartFullscreen();
+    return;
+  }
   if (e.target.id === 'setting-lang-select' || e.target.id === 'modal-lang-select') {
     const nextLang = e.target.value;
     setLanguage(nextLang);
@@ -737,7 +785,6 @@ document.addEventListener('change', async (e) => {
 });
 
 // Topbar & Sidebar Static Controls
-document.getElementById('btn-quick-add').addEventListener('click', () => openEventModal());
 document.getElementById('btn-ice-sidebar').addEventListener('click', () => openICEModal());
 document.getElementById('btn-ice-top').addEventListener('click', () => openICEModal());
 document.getElementById('btn-settings-sidebar').addEventListener('click', () => openSettingsModal());
