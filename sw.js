@@ -1,4 +1,4 @@
-const CACHE_NAME = 'epitakip-v9';
+const CACHE_NAME = 'epitakip-v10';
 const ASSETS = [
   './',
   './index.html',
