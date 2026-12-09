@@ -137,7 +137,7 @@ function initSwipeGestures() {
 }
 
 function applyTheme() {
-  const theme = getState().settings.theme || 'dark';
+  const theme = getState().settings.theme || 'light';
   document.documentElement.setAttribute('data-theme', theme);
 }
 

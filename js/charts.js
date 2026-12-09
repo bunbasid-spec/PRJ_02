@@ -2,13 +2,47 @@ import { escapeHtml } from './utils.js';
 import { getState } from './store.js';
 import { getLang, t, getLocaleCode } from './i18n.js';
 
+/**
+ * Image 2 style semi-circular segmented arc gauge (28 radial ticks)
+ */
+export function renderSegmentedGauge(totalDays) {
+  const segments = 28;
+  const ratio = Math.min(1, Math.max(0, totalDays / 365));
+  const activeCount = totalDays > 0 ? Math.max(1, Math.round(ratio * segments)) : 0;
+
+  const cx = 160;
+  const cy = 150;
+  const rInner = 104;
+  const rOuter = 132;
+
+  const ticks = [];
+  for (let i = 0; i < segments; i++) {
+    const angleDeg = 180 + (i / (segments - 1)) * 180;
+    const rad = (angleDeg * Math.PI) / 180;
+    const x1 = cx + rInner * Math.cos(rad);
+    const y1 = cy + rInner * Math.sin(rad);
+    const x2 = cx + rOuter * Math.cos(rad);
+    const y2 = cy + rOuter * Math.sin(rad);
+    const isActive = i < activeCount;
+    const stroke = isActive ? 'var(--lime)' : 'var(--surface-2)';
+    ticks.push(
+      `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${stroke}" stroke-width="8.5" stroke-linecap="round" />`
+    );
+  }
+
+  return `
+    <svg viewBox="0 0 320 165" style="width:100%;height:auto;display:block;" aria-hidden="true">
+      ${ticks.join('')}
+    </svg>
+  `;
+}
+
 export function renderMonthlyChart(events, medications) {
   const lang = getLang(getState());
   if (!events.length) {
     return `<div class="empty-state">${escapeHtml(t(lang, 'labs.needOneEvent'))}</div>`;
   }
 
-  // Build last 12 months buckets ending at current month
   const now = new Date();
   const months = [];
   for (let i = 11; i >= 0; i--) {
@@ -33,14 +67,14 @@ export function renderMonthlyChart(events, medications) {
   const maxCount = Math.max(2, ...months.map((m) => m.count));
   const w = 640;
   const h = 210;
-  const padL = 32;
+  const padL = 24;
   const padR = 16;
-  const padT = 26;
+  const padT = 28;
   const padB = 34;
   const chartW = w - padL - padR;
   const chartH = h - padT - padB;
   const step = chartW / months.length;
-  const barW = Math.min(28, step * 0.56);
+  const barW = Math.min(22, step * 0.48);
 
   const bars = months.map((m, idx) => {
     const x = padL + idx * step + (step - barW) / 2;
@@ -48,29 +82,29 @@ export function renderMonthlyChart(events, medications) {
     const y = padT + chartH - barH;
     const cx = padL + idx * step + step / 2;
     const medMarker = m.medChanges.length
-      ? `<line x1="${cx}" y1="${padT - 8}" x2="${cx}" y2="${padT + chartH}" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="3 3" />
-         <circle cx="${cx}" cy="${padT - 8}" r="4.5" fill="#0284c7"><title>${escapeHtml(t(lang, 'labs.medChangeTip'))}: ${escapeHtml(m.medChanges.join(', '))}</title></circle>`
+      ? `<line x1="${cx}" y1="${padT - 10}" x2="${cx}" y2="${padT + chartH}" stroke="var(--text)" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.45" />
+         <circle cx="${cx}" cy="${padT - 10}" r="4.5" fill="var(--text)"><title>${escapeHtml(t(lang, 'labs.medChangeTip'))}: ${escapeHtml(m.medChanges.join(', '))}</title></circle>`
       : '';
     return `
       ${medMarker}
-      <rect x="${x}" y="${y}" width="${barW}" height="${Math.max(barH, m.count > 0 ? 4 : 0)}" rx="4" fill="#0f766e" opacity="0.88">
+      <rect x="${x}" y="${padT}" width="${barW}" height="${chartH}" rx="${barW / 2}" fill="var(--surface-2)" />
+      ${m.count > 0 ? `<rect x="${x}" y="${y}" width="${barW}" height="${Math.max(barH, barW)}" rx="${barW / 2}" fill="var(--lime)">
         <title>${m.label}: ${m.count} ${escapeHtml(t(lang, 'units.eventWord'))}</title>
-      </rect>
-      ${m.count > 0 ? `<text x="${cx}" y="${y - 5}" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">${m.count}</text>` : ''}
-      <text x="${cx}" y="${h - 10}" text-anchor="middle" font-size="10.5" fill="#64748b">${escapeHtml(m.label)}</text>
+      </rect>` : ''}
+      ${m.count > 0 ? `<text x="${cx}" y="${y - 6}" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">${m.count}</text>` : ''}
+      <text x="${cx}" y="${h - 10}" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">${escapeHtml(m.label)}</text>
     `;
   }).join('');
 
   return `
     <div style="overflow-x:auto">
       <svg viewBox="0 0 ${w} ${h}" style="width:100%;min-width:460px;height:auto;display:block;">
-        <line x1="${padL}" y1="${padT + chartH}" x2="${w - padR}" y2="${padT + chartH}" stroke="#cbd5e1" stroke-width="1" />
         ${bars}
       </svg>
     </div>
     <div style="font-size:0.78rem;color:var(--text-muted);margin-top:8px;display:flex;gap:16px;flex-wrap:wrap;align-items:center;">
-      <span style="display:inline-flex;align-items:center;gap:6px;"><svg width="10" height="10" viewBox="0 0 10 10"><rect width="10" height="10" rx="2" fill="#0f766e"/></svg> ${escapeHtml(t(lang, 'labs.legendBars'))}</span>
-      <span style="display:inline-flex;align-items:center;gap:6px;"><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="#0284c7"/></svg> ${escapeHtml(t(lang, 'labs.legendMeds'))}</span>
+      <span style="display:inline-flex;align-items:center;gap:6px;"><svg width="10" height="10" viewBox="0 0 10 10"><rect width="10" height="10" rx="5" fill="var(--lime)"/></svg> ${escapeHtml(t(lang, 'labs.legendBars'))}</span>
+      <span style="display:inline-flex;align-items:center;gap:6px;"><svg width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="var(--text)"/></svg> ${escapeHtml(t(lang, 'labs.legendMeds'))}</span>
     </div>
   `;
 }
@@ -100,13 +134,13 @@ export function renderTimeOfDayChart(events) {
   return slots.map((s) => {
     const pct = Math.round((s.count / max) * 100);
     return `
-      <div style="margin-bottom:10px;">
-        <div style="display:flex;justify-content:space-between;font-size:0.84rem;margin-bottom:4px;">
+      <div style="margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;font-size:0.84rem;margin-bottom:5px;">
           <span>${escapeHtml(s.label)}</span>
           <strong>${s.count} ${escapeHtml(t(lang, 'units.eventWord'))}</strong>
         </div>
         <div style="height:10px;background:var(--surface-2);border-radius:999px;overflow:hidden;">
-          <div style="height:100%;width:${pct}%;background:var(--primary);border-radius:999px;"></div>
+          <div style="height:100%;width:${pct}%;background:var(--lime);border-radius:999px;"></div>
         </div>
       </div>
     `;
@@ -129,13 +163,13 @@ export function renderTriggersChart(events) {
   return entries.map(([name, cnt]) => {
     const pct = Math.round((cnt / max) * 100);
     return `
-      <div style="margin-bottom:10px;">
-        <div style="display:flex;justify-content:space-between;font-size:0.84rem;margin-bottom:4px;">
+      <div style="margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;font-size:0.84rem;margin-bottom:5px;">
           <span>${escapeHtml(name)}</span>
           <strong>${cnt} ${escapeHtml(t(lang, 'units.times'))}</strong>
         </div>
         <div style="height:10px;background:var(--surface-2);border-radius:999px;overflow:hidden;">
-          <div style="height:100%;width:${pct}%;background:var(--warning);border-radius:999px;"></div>
+          <div style="height:100%;width:${pct}%;background:var(--primary);border-radius:999px;"></div>
         </div>
       </div>
     `;

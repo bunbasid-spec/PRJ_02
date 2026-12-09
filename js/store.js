@@ -49,7 +49,7 @@ function defaultState() {
       notes: ''
     },
     settings: {
-      theme: 'dark',
+      theme: 'light',
       lang: 'tr'
     }
   };

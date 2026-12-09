@@ -16,6 +16,7 @@ import {
 } from './utils.js';
 import { getLang, t } from './i18n.js';
 import {
+  renderSegmentedGauge,
   renderMonthlyChart,
   renderTimeOfDayChart,
   renderTriggersChart
@@ -68,34 +69,64 @@ export function renderDashboard() {
       </div>
     ` : ''}
 
-    <section class="hero-card">
-      <div class="hero-label">${escapeHtml(t(lang, 'dashboard.sinceLatest'))}</div>
+    <section class="hero-wellness-card">
+      <div class="hero-wellness-top">
+        <div class="hero-label">${escapeHtml(t(lang, 'dashboard.sinceLatest'))}</div>
+        ${sinceLatest ? `<span class="trend-pill-accent">↗ ${sinceLatest.totalDays} ${escapeHtml(t(lang, 'units.dayLower'))}</span>` : ''}
+      </div>
       ${sinceLatest ? `
-        <div class="hero-value">${escapeHtml(sinceLatest.formatted)}</div>
-        <div class="hero-sub">
-          ${escapeHtml(t(lang, 'dashboard.totalDaysPrefix'))} <strong>${sinceLatest.totalDays} ${escapeHtml(t(lang, 'units.dayLower'))}</strong> • ${escapeHtml(t(lang, 'dashboard.lastRecord'))}: ${escapeHtml(formatDateTimeTR(latest.dateTime, lang))} (${escapeHtml(getEventTypeLabel(latest.type, lang))})
+        <div class="gauge-wrap">
+          ${renderSegmentedGauge(sinceLatest.totalDays)}
+          <div class="gauge-center">
+            <div class="hero-value">${escapeHtml(sinceLatest.formatted)}</div>
+          </div>
+        </div>
+        <div class="trend-pill">
+          <span>${escapeHtml(t(lang, 'dashboard.lastRecord'))}: ${escapeHtml(formatDateTimeTR(latest.dateTime, lang))} (${escapeHtml(getEventTypeLabel(latest.type, lang))})</span>
         </div>
       ` : `
-        <div class="hero-value">${escapeHtml(t(lang, 'dashboard.noEventsYet'))}</div>
+        <div class="gauge-wrap">
+          ${renderSegmentedGauge(0)}
+          <div class="gauge-center">
+            <div class="hero-value" style="font-size:1.35rem;">${escapeHtml(t(lang, 'dashboard.noEventsYet'))}</div>
+          </div>
+        </div>
         <div class="hero-sub">${escapeHtml(t(lang, 'dashboard.noEventsHint'))}</div>
       `}
     </section>
 
-    <div class="grid-3" style="margin-bottom:16px;">
-      <div class="stat-card">
-        <div class="stat-label">${escapeHtml(t(lang, 'dashboard.longestStreak'))}</div>
-        <div class="stat-value">${longest ? escapeHtml(longest.formatted) : '—'}</div>
-        <div class="stat-sub">${longest ? `${longest.totalDays} ${escapeHtml(t(lang, 'dashboard.recordSuffix'))}` : escapeHtml(t(lang, 'dashboard.waitingRecord'))}</div>
+    <div class="bento-grid">
+      <div class="bento-card">
+        <div class="bento-top">
+          <div class="bento-icon-circle">${icon('history')}</div>
+          <div class="bento-metric">${longest ? `${longest.totalDays} ${escapeHtml(t(lang, 'units.dayLower'))}` : '—'}</div>
+        </div>
+        <div>
+          <div class="bento-value">${longest ? escapeHtml(longest.formatted) : '—'}</div>
+          <div class="bento-label">${escapeHtml(t(lang, 'dashboard.longestStreak'))}</div>
+        </div>
       </div>
-      <div class="stat-card">
-        <div class="stat-label">${escapeHtml(t(lang, 'dashboard.lastYearEvents'))}</div>
-        <div class="stat-value">${lastYearCount}</div>
-        <div class="stat-sub">${escapeHtml(t(lang, 'dashboard.totalRecords'))}: ${events.length}</div>
+
+      <div class="bento-card">
+        <div class="bento-top">
+          <div class="bento-icon-circle">${icon('zap')}</div>
+          <div class="bento-metric">${events.length} ${escapeHtml(t(lang, 'units.eventWord'))}</div>
+        </div>
+        <div>
+          <div class="bento-value">${lastYearCount}</div>
+          <div class="bento-label">${escapeHtml(t(lang, 'dashboard.lastYearEvents'))}</div>
+        </div>
       </div>
-      <div class="stat-card">
-        <div class="stat-label">${escapeHtml(t(lang, 'dashboard.activeMedCount'))}</div>
-        <div class="stat-value">${activeMeds.length}</div>
-        <div class="stat-sub">${escapeHtml(t(lang, 'dashboard.regimenActive'))}</div>
+
+      <div class="bento-card">
+        <div class="bento-top">
+          <div class="bento-icon-circle">${icon('pill')}</div>
+          <div class="bento-metric">${escapeHtml(t(lang, 'dashboard.regimenActive'))}</div>
+        </div>
+        <div>
+          <div class="bento-value">${activeMeds.length}</div>
+          <div class="bento-label">${escapeHtml(t(lang, 'dashboard.activeMedCount'))}</div>
+        </div>
       </div>
     </div>
 
