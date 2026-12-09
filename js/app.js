@@ -140,6 +140,10 @@ function initSwipeGestures() {
 function applyTheme() {
   const theme = getState().settings.theme || 'light';
   document.documentElement.setAttribute('data-theme', theme);
+  const metaTheme = document.getElementById('meta-theme-color');
+  if (metaTheme) {
+    metaTheme.setAttribute('content', theme === 'dark' ? '#15181c' : '#ffffff');
+  }
 }
 
 function applyLanguage() {
