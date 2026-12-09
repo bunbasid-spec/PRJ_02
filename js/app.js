@@ -2,6 +2,7 @@ import {
   EVENT_TYPES,
   TRIGGER_OPTIONS,
   LAB_CATEGORIES,
+  APP_VERSION,
   getState,
   saveEvent,
   deleteEvent,
@@ -532,7 +533,10 @@ function openSettingsModal() {
       </select>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:8px;flex-wrap:wrap;">
-      <button class="btn btn-secondary btn-sm" data-action="load-demo" data-close-modal>${escapeHtml(t(lang, 'actions.loadDemo'))}</button>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button class="btn btn-secondary btn-sm" data-action="load-demo" data-close-modal>${escapeHtml(t(lang, 'actions.loadDemo'))}</button>
+        <span class="badge">${escapeHtml(t(lang, 'settings.version'))}: ${escapeHtml(APP_VERSION)}</span>
+      </div>
       <button class="btn btn-primary" data-close-modal>${escapeHtml(t(lang, 'actions.close'))}</button>
     </div>
   `);

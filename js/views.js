@@ -1,6 +1,7 @@
 import {
   EVENT_TYPES,
   LAB_CATEGORIES,
+  APP_VERSION,
   getState,
   getSortedEvents,
   getActiveMedicationsAt,
@@ -565,6 +566,7 @@ export function renderReports() {
     <div class="card">
       <div class="card-header">
         <h2 class="card-title">${icon('settings')} ${escapeHtml(t(lang, 'settings.title'))}</h2>
+        <span class="badge badge-primary">${escapeHtml(APP_VERSION)}</span>
       </div>
       <div class="form-grid">
         <div class="form-group">

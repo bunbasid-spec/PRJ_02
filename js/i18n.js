@@ -146,6 +146,7 @@ export const TRANSLATIONS = {
       theme: 'Görünüm Teması',
       themeDark: 'Koyu Tema (Önerilen)',
       themeLight: 'Aydınlık Tema',
+      version: 'Uygulama Sürümü',
       saved: 'Ayarlar güncellendi.'
     },
     reports: {
@@ -339,6 +340,7 @@ export const TRANSLATIONS = {
       theme: 'Appearance Theme',
       themeDark: 'Dark Theme (Recommended)',
       themeLight: 'Light Theme',
+      version: 'App Version',
       saved: 'Settings updated.'
     },
     reports: {
@@ -532,6 +534,7 @@ export const TRANSLATIONS = {
       theme: 'Erscheinungsbild',
       themeDark: 'Dunkles Design (Empfohlen)',
       themeLight: 'Helles Design',
+      version: 'App-Version',
       saved: 'Einstellungen aktualisiert.'
     },
     reports: {
