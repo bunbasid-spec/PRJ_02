@@ -816,12 +816,27 @@ installBtn.addEventListener('click', async () => {
   installBtn.classList.add('hidden');
 });
 
-// Register Service Worker
+// Register Service Worker & auto-update on foreground
 if ('serviceWorker' in navigator) {
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (refreshing) return;
+    refreshing = true;
+    window.location.reload();
+  });
+
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch((err) => {
-      console.warn('SW kaydı yapılamadı:', err);
-    });
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+      .then((reg) => {
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            reg.update().catch(() => {});
+          }
+        });
+      })
+      .catch((err) => {
+        console.warn('SW kaydı yapılamadı:', err);
+      });
   });
 }
 
