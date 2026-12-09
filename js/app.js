@@ -140,10 +140,12 @@ function initSwipeGestures() {
 
 function applyTheme() {
   const theme = getState().settings.theme || 'light';
+  const topCol = theme === 'dark' ? '#15181c' : '#ffffff';
   document.documentElement.setAttribute('data-theme', theme);
+  document.documentElement.style.backgroundColor = topCol;
   const metaTheme = document.getElementById('meta-theme-color');
   if (metaTheme) {
-    metaTheme.setAttribute('content', theme === 'dark' ? '#15181c' : '#ffffff');
+    metaTheme.setAttribute('content', topCol);
   }
 }
 

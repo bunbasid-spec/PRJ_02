@@ -6,8 +6,19 @@
   <meta name="theme-color" id="meta-theme-color" content="#ffffff" />
   <meta name="description" content="Epilepsi hastaları için nöbet/senkop mesafe takibi, dönem bazlı ilaç rejimi, tahlil ve doktor raporu PWA uygulaması." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="apple-mobile-web-app-title" content="EpiTakip" />
+  <script>
+    try {
+      var raw = localStorage.getItem('epitakip_v1_data');
+      var theme = raw ? (JSON.parse(raw).settings || {}).theme : 'light';
+      var topCol = theme === 'dark' ? '#15181c' : '#ffffff';
+      document.documentElement.setAttribute('data-theme', theme || 'light');
+      document.documentElement.style.backgroundColor = topCol;
+      var m = document.getElementById('meta-theme-color');
+      if (m) m.setAttribute('content', topCol);
+    } catch (e) {}
+  </script>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
@@ -18,6 +29,7 @@
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
+  <div class="ios-top-strip no-print"></div>
   <div class="app-shell">
     <!-- Desktop Sidebar -->
     <aside class="sidebar no-print" aria-label="Ana Menü">
