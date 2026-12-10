@@ -113,17 +113,6 @@ export function renderDashboard() {
     <div class="bento-grid">
       <div class="bento-card">
         <div class="bento-top">
-          <div class="bento-icon-circle">${icon('history')}</div>
-          <div class="bento-metric">${longest ? `${longest.totalDays} ${escapeHtml(t(lang, 'units.dayLower'))}` : '—'}</div>
-        </div>
-        <div>
-          <div class="bento-value">${longest ? escapeHtml(longest.formatted) : '—'}</div>
-          <div class="bento-label">${escapeHtml(t(lang, 'dashboard.longestStreak'))}</div>
-        </div>
-      </div>
-
-      <div class="bento-card">
-        <div class="bento-top">
           <div class="bento-icon-circle">${icon('zap')}</div>
           <div class="bento-metric">${events.length} ${escapeHtml(t(lang, 'units.eventWord'))}</div>
         </div>
@@ -141,6 +130,17 @@ export function renderDashboard() {
         <div>
           <div class="bento-value">${activeMeds.length}</div>
           <div class="bento-label">${escapeHtml(t(lang, 'dashboard.activeMedCount'))}</div>
+        </div>
+      </div>
+
+      <div class="bento-card">
+        <div class="bento-top">
+          <div class="bento-icon-circle">${icon('history')}</div>
+          <div class="bento-metric">${longest ? `${longest.totalDays} ${escapeHtml(t(lang, 'units.dayLower'))}` : '—'}</div>
+        </div>
+        <div>
+          <div class="bento-value">${longest ? escapeHtml(longest.formatted) : '—'}</div>
+          <div class="bento-label">${escapeHtml(t(lang, 'dashboard.longestStreak'))}</div>
         </div>
       </div>
     </div>

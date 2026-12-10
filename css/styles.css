@@ -1208,7 +1208,7 @@ input:focus, select:focus, textarea:focus {
   .bento-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .bento-grid .bento-card:first-child {
+  .bento-grid .bento-card:last-child {
     grid-column: 1 / -1;
     min-height: 104px;
   }
