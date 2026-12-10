@@ -303,11 +303,24 @@ export function renderEvents(typeFilter = 'all') {
     `;
   }).join('');
 
+  let processHintHtml = '';
+  if (events.length >= 2) {
+    const prevGapDays = diffCalendar(events[1].dateTime, events[0].dateTime, lang).totalDays;
+    const elapsedDays = diffCalendar(events[0].dateTime, new Date(), lang).totalDays;
+    const remaining = prevGapDays - elapsedDays;
+    const dayLbl = t(lang, 'units.days');
+    const statusText = remaining >= 0
+      ? `${t(lang, 'events.remainingProcess')}: ${remaining} ${dayLbl}`
+      : `${t(lang, 'events.exceededProcess')}: +${Math.abs(remaining)} ${dayLbl}`;
+    processHintHtml = `<div class="process-hint"><div>${escapeHtml(t(lang, 'events.prevGap'))}: ${prevGapDays} ${escapeHtml(dayLbl)}</div><div>${escapeHtml(statusText)}</div></div>`;
+  }
+
   return `
     ${toolbar}
     <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:10px;">
       ${escapeHtml(t(lang, 'events.hint'))}
     </div>
+    ${processHintHtml}
     <div class="timeline">${timelineItems}</div>
   `;
 }
@@ -336,9 +349,8 @@ export function renderMeds() {
         const stats = getMedDailyStats(m);
         const usage = m.startDate ? diffCalendar(m.startDate, today, lang) : null;
         return `
-          <div class="swipe-item med-swipe" data-swipe-width="240">
+          <div class="swipe-item med-swipe" data-swipe-width="148">
             <div class="swipe-actions">
-              <button class="swipe-btn swipe-btn-dose" data-change-dose="${m.id}">${escapeHtml(t(lang, 'actions.changeDose'))}</button>
               <button class="swipe-btn swipe-btn-edit" data-edit-med="${m.id}">${escapeHtml(t(lang, 'actions.edit'))}</button>
               <button class="swipe-btn swipe-btn-delete" data-delete-med="${m.id}">${escapeHtml(t(lang, 'actions.delete'))}</button>
             </div>

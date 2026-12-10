@@ -34,6 +34,7 @@ import {
 } from './utils.js';
 import { getLang, t } from './i18n.js';
 import { renderMonthlyChart } from './charts.js';
+import { generateReportPDFBlob } from './pdf.js';
 import {
   renderDashboard,
   renderEvents,
@@ -518,8 +519,8 @@ function openReportPreviewModal(range) {
       ${reportHtml}
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
-      <button class="btn btn-secondary btn-sm" id="btn-share-report-file">${icon('download')} ${escapeHtml(t(lang, 'actions.save'))} / Share (HTML)</button>
-      <button class="btn btn-primary btn-sm" id="btn-native-print">${icon('printer')} ${escapeHtml(t(lang, 'actions.printReport'))}</button>
+      <button class="btn btn-primary btn-sm" id="btn-save-pdf">${icon('download')} PDF Kaydet / Paylaş</button>
+      <button class="btn btn-secondary btn-sm" id="btn-native-print">${icon('printer')} ${escapeHtml(t(lang, 'actions.printReport'))}</button>
     </div>
   `);
 
@@ -527,18 +528,29 @@ function openReportPreviewModal(range) {
     window.print();
   });
 
-  document.getElementById('btn-share-report-file')?.addEventListener('click', async () => {
-    const fullDoc = `<!DOCTYPE html><html lang="${lang}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EpiTakip Rapor</title><style>body{font-family:-apple-system,sans-serif;padding:16px;color:#0f172a;}table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:16px;}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;}</style></head><body>${reportHtml}</body></html>`;
-    const fileName = `epitakip-rapor-${todayISO()}.html`;
+  document.getElementById('btn-save-pdf')?.addEventListener('click', async () => {
     try {
-      const file = new File([fullDoc], fileName, { type: 'text/html' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: 'EpiTakip Rapor' });
+      const pdfBlob = generateReportPDFBlob(range);
+      const fileName = `epitakip-rapor-${todayISO()}.pdf`;
+      const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+      if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+        await navigator.share({ files: [pdfFile], title: 'EpiTakip Rapor' });
         return;
       }
-    } catch (_) {}
-    downloadFile(fileName, fullDoc, 'text/html;charset=utf-8');
-    showToast('Rapor dosyası indirildi.');
+      const url = URL.createObjectURL(pdfBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast('PDF indirildi.');
+    } catch (err) {
+      if (err?.name !== 'AbortError') {
+        alert('PDF oluşturulamadı: ' + err.message);
+      }
+    }
   });
 }
 

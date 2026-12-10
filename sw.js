@@ -1,4 +1,4 @@
-const CACHE_NAME = 'epitakip-v27';
+const CACHE_NAME = 'epitakip-v29';
 const ASSETS = [
   './',
   './index.html',
@@ -8,6 +8,7 @@ const ASSETS = [
   './js/utils.js',
   './js/store.js',
   './js/charts.js',
+  './js/pdf.js',
   './js/views.js',
   './js/app.js',
   './icons/icon-192.png',

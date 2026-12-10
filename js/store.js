@@ -1,7 +1,7 @@
 import { uid, todayISO } from './utils.js';
 
 const STORAGE_KEY = 'epitakip_v1_data';
-export const APP_VERSION = 'v1.27';
+export const APP_VERSION = 'v1.29';
 
 export const EVENT_TYPES = [
   { value: 'seizure', label: 'Büyük Nöbet (Tonik-Klonik)', badge: 'badge-danger' },

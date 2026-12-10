@@ -669,6 +669,15 @@ html, body {
   flex-direction: column;
 }
 
+.process-hint {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  opacity: 0.75;
+  text-align: center;
+  line-height: 1.45;
+  padding: 0 6px 10px;
+}
+
 .interval-connector {
   display: flex;
   align-items: center;
@@ -805,9 +814,6 @@ html, body {
 .swipe-btn-edit {
   background: var(--lime);
   color: #141618;
-}
-
-.swipe-item:not(.med-swipe) .swipe-btn-edit {
   box-shadow: -24px 0 0 var(--lime);
 }
 
@@ -1009,6 +1015,7 @@ th {
   flex-direction: column;
   gap: 5px;
   margin-bottom: 12px;
+  min-width: 0;
 }
 
 .form-group.full {
@@ -1023,6 +1030,9 @@ label {
 
 input, select, textarea {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  display: block;
   padding: 10px 12px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
@@ -1030,6 +1040,12 @@ input, select, textarea {
   color: var(--text);
   font-family: inherit;
   font-size: 0.9rem;
+}
+
+input[type="date"],
+input[type="datetime-local"] {
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 input:focus, select:focus, textarea:focus {
