@@ -767,12 +767,19 @@ html, body {
 
 .swipe-actions {
   position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
+  top: 1px;
+  right: 1px;
+  bottom: 1px;
   display: flex;
   align-items: stretch;
   z-index: 1;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.swipe-item.dragging .swipe-actions,
+.swipe-item.open .swipe-actions {
+  opacity: 1;
 }
 
 .swipe-btn {
@@ -789,9 +796,25 @@ html, body {
   min-width: 74px;
 }
 
-.swipe-btn-dose { background: #141618; color: #b4f033; }
-.swipe-btn-edit { background: #65a30d; color: #fff; }
-.swipe-btn-delete { background: #fb7185; color: #fff; }
+.swipe-btn-dose {
+  background: #141618;
+  color: #b4f033;
+  box-shadow: -24px 0 0 #141618;
+}
+
+.swipe-btn-edit {
+  background: var(--lime);
+  color: #141618;
+}
+
+.swipe-item:not(.med-swipe) .swipe-btn-edit {
+  box-shadow: -24px 0 0 var(--lime);
+}
+
+.swipe-btn-delete {
+  background: var(--danger);
+  color: #ffffff;
+}
 
 .swipe-content {
   position: relative;
