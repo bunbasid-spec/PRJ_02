@@ -141,12 +141,22 @@ function initSwipeGestures() {
 function applyTheme() {
   const theme = getState().settings.theme || 'light';
   const topCol = theme === 'dark' ? '#15181c' : '#ffffff';
+  const bgCol = theme === 'dark' ? '#0c0e10' : '#f5f6f4';
   document.documentElement.setAttribute('data-theme', theme);
   document.documentElement.style.backgroundColor = topCol;
-  const metaTheme = document.getElementById('meta-theme-color');
-  if (metaTheme) {
-    metaTheme.setAttribute('content', topCol);
-  }
+  if (document.body) document.body.style.backgroundColor = bgCol;
+
+  const strip = document.querySelector('.ios-top-strip');
+  if (strip) strip.style.backgroundColor = topCol;
+
+  // Re-insert meta[name="theme-color"] so iOS Safari/PWA repaints the top bar immediately
+  const oldMeta = document.getElementById('meta-theme-color');
+  if (oldMeta) oldMeta.remove();
+  const newMeta = document.createElement('meta');
+  newMeta.name = 'theme-color';
+  newMeta.id = 'meta-theme-color';
+  newMeta.content = topCol;
+  document.head.appendChild(newMeta);
 }
 
 function applyLanguage() {

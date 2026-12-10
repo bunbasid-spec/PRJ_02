@@ -97,10 +97,10 @@ export function renderMonthlyChart(events, medications, rangeMonths = 12, isFull
 
   const maxCount = Math.max(2, ...months.map((m) => m.count));
   const w = isFullscreen ? 760 : 360;
-  const h = isFullscreen ? 280 : 190;
+  const h = isFullscreen ? 280 : 196;
   const padL = isFullscreen ? 14 : 8;
   const padR = isFullscreen ? 14 : 8;
-  const padT = isFullscreen ? 32 : 26;
+  const padT = isFullscreen ? 40 : 34;
   const padB = isFullscreen ? 36 : 30;
   const chartW = w - padL - padR;
   const chartH = h - padT - padB;
@@ -112,12 +112,7 @@ export function renderMonthlyChart(events, medications, rangeMonths = 12, isFull
     const barH = (m.count / maxCount) * chartH;
     const y = padT + chartH - barH;
     const cx = padL + idx * step + step / 2;
-    const medMarker = m.medChanges.length
-      ? `<line x1="${cx}" y1="${padT - 9}" x2="${cx}" y2="${padT + chartH}" stroke="var(--text)" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.45" />
-         <circle cx="${cx}" cy="${padT - 9}" r="${totalMonths > 24 ? 2.8 : 3.8}" fill="var(--text)"><title>${escapeHtml(m.fullLabel)} — ${escapeHtml(t(lang, 'labs.medChangeTip'))}: ${escapeHtml(m.medChanges.join(', '))}</title></circle>`
-      : '';
     return `
-      ${medMarker}
       <rect x="${x}" y="${padT}" width="${barW}" height="${chartH}" rx="${barW / 2}" fill="var(--surface-2)" />
       ${m.count > 0 ? `<rect x="${x}" y="${y}" width="${barW}" height="${Math.max(barH, barW)}" rx="${barW / 2}" fill="var(--lime)">
         <title>${escapeHtml(m.fullLabel)}: ${m.count} ${escapeHtml(t(lang, 'units.eventWord'))}</title>
@@ -127,10 +122,28 @@ export function renderMonthlyChart(events, medications, rangeMonths = 12, isFull
     `;
   }).join('');
 
+  // Render medication change markers on top; stop above event bar/count if count > 0
+  const markers = months.map((m, idx) => {
+    if (!m.medChanges.length) return '';
+    const cx = padL + idx * step + step / 2;
+    const barH = (m.count / maxCount) * chartH;
+    const y = padT + chartH - barH;
+    const topDotY = 12;
+    const hasCountLabel = m.count > 0 && (isFullscreen || totalMonths <= 24);
+    const lineEndY = m.count > 0
+      ? Math.max(topDotY + 4, y - (hasCountLabel ? 17 : 5))
+      : padT + chartH;
+    return `
+      <line x1="${cx}" y1="${topDotY}" x2="${cx}" y2="${lineEndY}" stroke="var(--text)" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.7" />
+      <circle cx="${cx}" cy="${topDotY}" r="${totalMonths > 24 ? 3 : 4}" fill="var(--text)"><title>${escapeHtml(m.fullLabel)} — ${escapeHtml(t(lang, 'labs.medChangeTip'))}: ${escapeHtml(m.medChanges.join(', '))}</title></circle>
+    `;
+  }).join('');
+
   return `
     <div>
       <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block;">
         ${bars}
+        ${markers}
       </svg>
     </div>
     <div style="font-size:0.78rem;color:var(--text-muted);margin-top:8px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
