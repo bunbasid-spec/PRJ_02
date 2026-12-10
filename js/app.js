@@ -14,6 +14,7 @@ import {
   saveProfile,
   setTheme,
   setLanguage,
+  setDashboardEventYears,
   getActiveMedicationsAt,
   getMedDailyStats,
   exportJSONString,
@@ -304,8 +305,8 @@ function openMedModal(editId = null, changeFromId = null) {
   const title = changeFromId
     ? `Doz Değiştir: ${med.name}`
     : editId
-      ? 'İlaç Rejimini Düzenle'
-      : 'Yeni İlaç Rejimi Ekle';
+      ? 'İlaç Düzenini Düzenle'
+      : 'Yeni İlaç Düzeni Ekle';
 
   const startVal = changeFromId ? todayISO() : (med.startDate || todayISO());
   const endVal = changeFromId ? '' : (med.endDate || '');
@@ -483,6 +484,102 @@ function openICEModal() {
   `);
 }
 
+function openDashboardYearsModal() {
+  const state = getState();
+  const lang = getLang(state);
+  const current = Number(state.settings?.dashboardEventYears) || 1;
+  openModal(`
+    <div class="modal-header">
+      <h3 class="modal-title">${icon('zap')} ${escapeHtml(t(lang, 'dashboard.selectYearsTitle'))}</h3>
+      <button class="btn btn-ghost btn-sm" data-close-modal aria-label="Kapat">${icon('close')}</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      ${[1, 2, 3, 4, 5].map((yr) => `
+        <button class="btn ${yr === current ? 'btn-primary' : 'btn-secondary'} btn-block" data-set-dash-years="${yr}">
+          ${escapeHtml(t(lang, 'dashboard.lastYearEvents').replace('{n}', String(yr)))}
+        </button>
+      `).join('')}
+    </div>
+  `);
+}
+
+function openReportPreviewModal(range) {
+  const state = getState();
+  const lang = getLang(state);
+  const reportHtml = buildPrintReportHTML(range);
+  document.getElementById('print-area').innerHTML = reportHtml;
+
+  openModal(`
+    <div class="modal-header">
+      <h3 class="modal-title">${icon('stethoscope')} ${escapeHtml(t(lang, 'reports.doctorTitle'))}</h3>
+      <button class="btn btn-ghost btn-sm" data-close-modal aria-label="Kapat">${icon('close')}</button>
+    </div>
+    <div style="background:#ffffff;color:#0f172a;border-radius:12px;padding:12px;max-height:55vh;overflow:auto;border:1px solid var(--border);margin-bottom:14px;">
+      ${reportHtml}
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+      <button class="btn btn-secondary btn-sm" id="btn-share-report-file">${icon('download')} ${escapeHtml(t(lang, 'actions.save'))} / Share (HTML)</button>
+      <button class="btn btn-primary btn-sm" id="btn-native-print">${icon('printer')} ${escapeHtml(t(lang, 'actions.printReport'))}</button>
+    </div>
+  `);
+
+  document.getElementById('btn-native-print')?.addEventListener('click', () => {
+    window.print();
+  });
+
+  document.getElementById('btn-share-report-file')?.addEventListener('click', async () => {
+    const fullDoc = `<!DOCTYPE html><html lang="${lang}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EpiTakip Rapor</title><style>body{font-family:-apple-system,sans-serif;padding:16px;color:#0f172a;}table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:16px;}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;}</style></head><body>${reportHtml}</body></html>`;
+    const fileName = `epitakip-rapor-${todayISO()}.html`;
+    try {
+      const file = new File([fullDoc], fileName, { type: 'text/html' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'EpiTakip Rapor' });
+        return;
+      }
+    } catch (_) {}
+    downloadFile(fileName, fullDoc, 'text/html;charset=utf-8');
+    showToast('Rapor dosyası indirildi.');
+  });
+}
+
+function initLongPressDashboard() {
+  let timer = null;
+  const clear = () => {
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+    }
+  };
+  appContent.addEventListener('touchstart', (e) => {
+    const card = e.target.closest('#card-events-window');
+    if (!card) return;
+    clear();
+    timer = setTimeout(() => {
+      openDashboardYearsModal();
+    }, 450);
+  }, { passive: true });
+  appContent.addEventListener('touchend', clear);
+  appContent.addEventListener('touchmove', clear);
+  appContent.addEventListener('touchcancel', clear);
+
+  appContent.addEventListener('mousedown', (e) => {
+    const card = e.target.closest('#card-events-window');
+    if (!card || e.button !== 0) return;
+    clear();
+    timer = setTimeout(() => {
+      openDashboardYearsModal();
+    }, 450);
+  });
+  appContent.addEventListener('mouseup', clear);
+  appContent.addEventListener('mouseleave', clear);
+  appContent.addEventListener('contextmenu', (e) => {
+    if (e.target.closest('#card-events-window')) {
+      e.preventDefault();
+      openDashboardYearsModal();
+    }
+  });
+}
+
 function openChartFullscreen() {
   let overlay = document.getElementById('chart-fs-overlay');
   if (!overlay) {
@@ -596,6 +693,15 @@ document.addEventListener('click', (e) => {
     return;
   }
 
+  const dashYearsBtn = e.target.closest('[data-set-dash-years]');
+  if (dashYearsBtn) {
+    const yrs = Number(dashYearsBtn.getAttribute('data-set-dash-years')) || 1;
+    setDashboardEventYears(yrs);
+    closeModal();
+    renderCurrentView();
+    return;
+  }
+
   const actionEl = e.target.closest('[data-action]');
   if (actionEl) {
     const action = actionEl.getAttribute('data-action');
@@ -615,8 +721,13 @@ document.addEventListener('click', (e) => {
       showToast('İlaçlar CSV indirildi (Google Tablolar uyumlu).');
     } else if (action === 'print-report') {
       const range = document.getElementById('report-range')?.value || '6';
-      document.getElementById('print-area').innerHTML = buildPrintReportHTML(range);
-      window.print();
+      const isMobileOrStandalone = window.navigator.standalone === true || window.innerWidth <= 860;
+      if (isMobileOrStandalone) {
+        openReportPreviewModal(range);
+      } else {
+        document.getElementById('print-area').innerHTML = buildPrintReportHTML(range);
+        window.print();
+      }
     } else if (action === 'load-demo') {
       loadDemoData();
       renderCurrentView();
@@ -851,6 +962,7 @@ if ('serviceWorker' in navigator) {
 
 // Init
 initSwipeGestures();
+initLongPressDashboard();
 applyTheme();
 applyLanguage();
 switchTab('dashboard');

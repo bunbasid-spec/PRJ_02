@@ -61,9 +61,11 @@ export function renderDashboard() {
 
   const sinceLatest = latest ? diffCalendar(latest.dateTime, new Date(), lang) : null;
   const longest = getLongestStreak(events, lang);
-  const oneYearAgo = new Date();
-  oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
-  const lastYearCount = events.filter((e) => new Date(e.dateTime) >= oneYearAgo).length;
+  const yearsWindow = Number(state.settings?.dashboardEventYears) || 1;
+  const cutoffDate = new Date();
+  cutoffDate.setFullYear(cutoffDate.getFullYear() - yearsWindow);
+  const windowCount = events.filter((e) => new Date(e.dateTime) >= cutoffDate).length;
+  const windowLabel = t(lang, 'dashboard.lastYearEvents').replace('{n}', String(yearsWindow));
 
   const isEmpty = !events.length && !state.medications.length;
 
@@ -111,14 +113,14 @@ export function renderDashboard() {
     </section>
 
     <div class="bento-grid">
-      <div class="bento-card">
+      <div class="bento-card" id="card-events-window" style="cursor:pointer;user-select:none;-webkit-user-select:none;" title="${escapeHtml(t(lang, 'dashboard.selectYearsTitle'))}">
         <div class="bento-top">
           <div class="bento-icon-circle">${icon('zap')}</div>
           <div class="bento-metric">${events.length} ${escapeHtml(t(lang, 'units.eventWord'))}</div>
         </div>
         <div>
-          <div class="bento-value">${lastYearCount}</div>
-          <div class="bento-label">${escapeHtml(t(lang, 'dashboard.lastYearEvents'))}</div>
+          <div class="bento-value">${windowCount}</div>
+          <div class="bento-label">${escapeHtml(windowLabel)}</div>
         </div>
       </div>
 
@@ -232,9 +234,6 @@ export function renderEvents(typeFilter = 'all') {
     const badge = getEventTypeBadge(ev.type);
     const label = getEventTypeLabel(ev.type, lang);
     const activeMedsAtEvent = getActiveMedicationsAt(ev.dateTime.slice(0, 10));
-    const medSummary = activeMedsAtEvent.length
-      ? activeMedsAtEvent.map((m) => `${m.name} (${getMedDailyStats(m).totalStrength} ${m.unitLabel}/${t(lang, 'units.perDay')})`).join(' • ')
-      : t(lang, 'events.noActiveMedsAtDate');
 
     let intervalHtml = '';
     if (idx < events.length - 1) {
@@ -243,7 +242,7 @@ export function renderEvents(typeFilter = 'all') {
       const toneClass = gap.totalDays >= 365 ? 'is-long' : 'is-short';
       intervalHtml = `
         <div class="interval-connector">
-          <div class="interval-badge ${toneClass}">↕ ${escapeHtml(gap.shortFormatted)}</div>
+          <div class="interval-badge ${toneClass}">${icon('arrowUpDown', 'ico-sm')} ${escapeHtml(gap.shortFormatted)}</div>
         </div>
       `;
     }
@@ -291,7 +290,11 @@ export function renderEvents(typeFilter = 'all') {
             ` : `<div class="event-notes" style="color:var(--text-muted);">${escapeHtml(t(lang, 'events.noExtraNotes'))}</div>`}
 
             <div class="event-meds-snapshot">
-              ${icon('pill', 'ico-sm')} <strong>${escapeHtml(t(lang, 'events.activeMedsAtDate'))}:</strong> ${escapeHtml(medSummary)}
+              <div>${icon('pill', 'ico-sm')} <strong>${escapeHtml(t(lang, 'events.activeMedsAtDate'))}:</strong></div>
+              ${activeMedsAtEvent.length
+                ? activeMedsAtEvent.map((m) => `<div style="margin-top:3px;">• ${escapeHtml(m.name)} (${getMedDailyStats(m).totalStrength} ${escapeHtml(m.unitLabel)}/${escapeHtml(t(lang, 'units.perDay'))})</div>`).join('')
+                : `<div style="margin-top:3px;">${escapeHtml(t(lang, 'events.noActiveMedsAtDate'))}</div>`
+              }
             </div>
           </div>
         </article>
@@ -351,8 +354,8 @@ export function renderMeds() {
                     ${escapeHtml(t(lang, 'meds.unit'))}: <strong>${escapeHtml(m.unitStrength)} ${escapeHtml(m.unitLabel)}</strong>
                   </div>
                   ${usage ? `
-                    <div style="font-size:0.84rem;color:var(--primary-soft-text);margin-top:3px;font-weight:600;">
-                      ${escapeHtml(t(lang, 'meds.usageDuration'))}: ${escapeHtml(usage.shortFormatted)}
+                    <div style="font-size:0.84rem;color:var(--primary-soft-text);margin-top:3px;">
+                      ${escapeHtml(t(lang, 'meds.usageDuration'))}: <strong>${escapeHtml(usage.shortFormatted)}</strong>
                     </div>
                   ` : ''}
                 </div>
@@ -453,12 +456,15 @@ export function renderMeds() {
       ${pastMeds.length ? pastMeds.map((m) => {
         const stats = getMedDailyStats(m);
         return `
-          <div style="padding:10px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <div>
-              <strong>${escapeHtml(m.name)}</strong> (${stats.totalStrength} ${escapeHtml(m.unitLabel)}/${escapeHtml(t(lang, 'units.perDay'))})
-              <div style="font-size:0.8rem;color:var(--text-muted);">${escapeHtml(formatDateTR(m.startDate, lang))} → ${escapeHtml(formatDateTR(m.endDate, lang))}</div>
+          <div class="swipe-item med-swipe" data-swipe-width="148">
+            <div class="swipe-actions">
+              <button class="swipe-btn swipe-btn-edit" data-edit-med="${m.id}">${escapeHtml(t(lang, 'actions.edit'))}</button>
+              <button class="swipe-btn swipe-btn-delete" data-delete-med="${m.id}">${escapeHtml(t(lang, 'actions.delete'))}</button>
             </div>
-            <button class="btn btn-ghost btn-sm" data-delete-med="${m.id}" title="${escapeHtml(t(lang, 'actions.delete'))}">${icon('trash')}</button>
+            <div class="swipe-content" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px;">
+              <strong>${escapeHtml(m.name)}</strong> (${stats.totalStrength} ${escapeHtml(m.unitLabel)}/${escapeHtml(t(lang, 'units.perDay'))})
+              <div style="font-size:0.8rem;color:var(--text-muted);margin-top:2px;">${escapeHtml(formatDateTR(m.startDate, lang))} → ${escapeHtml(formatDateTR(m.endDate, lang))}</div>
+            </div>
           </div>
         `;
       }).join('') : `<div class="empty-state" style="padding:18px;">${escapeHtml(t(lang, 'meds.noPast'))}</div>`}

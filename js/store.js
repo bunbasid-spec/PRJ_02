@@ -1,7 +1,7 @@
 import { uid, todayISO } from './utils.js';
 
 const STORAGE_KEY = 'epitakip_v1_data';
-export const APP_VERSION = 'v1.26';
+export const APP_VERSION = 'v1.27';
 
 export const EVENT_TYPES = [
   { value: 'seizure', label: 'Büyük Nöbet (Tonik-Klonik)', badge: 'badge-danger' },
@@ -51,7 +51,8 @@ function defaultState() {
     },
     settings: {
       theme: 'light',
-      lang: 'tr'
+      lang: 'tr',
+      dashboardEventYears: 1
     }
   };
 }
@@ -192,6 +193,11 @@ export function setTheme(theme) {
 
 export function setLanguage(lang) {
   state.settings.lang = lang;
+  saveState();
+}
+
+export function setDashboardEventYears(years) {
+  state.settings.dashboardEventYears = years;
   saveState();
 }
 
