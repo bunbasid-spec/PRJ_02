@@ -874,6 +874,26 @@ html, body {
   color: var(--lime-soft-text);
 }
 
+.sync-accordion summary {
+  list-style: none;
+  cursor: pointer;
+  margin-bottom: 0;
+}
+
+.sync-accordion summary::-webkit-details-marker {
+  display: none;
+}
+
+.sync-accordion[open] summary {
+  margin-bottom: 14px;
+}
+
+.sync-accordion[open] .event-chevron {
+  transform: rotate(180deg);
+  background: var(--lime-soft);
+  color: var(--lime-soft-text);
+}
+
 .event-details {
   display: none;
   margin-top: 12px;

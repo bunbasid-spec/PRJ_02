@@ -8,7 +8,7 @@ export const TRANSLATIONS = {
       medsShort: 'İlaçlar',
       labs: 'Analiz & Tahlil',
       labsShort: 'Analiz',
-      reports: 'Rapor & Ayarlar',
+      reports: 'Rapor & Profil',
       reportsShort: 'Rapor'
     },
     tabs: {
@@ -16,7 +16,8 @@ export const TRANSLATIONS = {
       events: { title: 'Olaylar', sub: 'Nöbet, senkop ve kriz aralıkları (gün/ay/yıl)' },
       meds: { title: 'İlaç Düzeni', sub: 'Dönem bazlı doz takibi ve doktor sunum tablosu' },
       labs: { title: 'Analiz & Tahlil', sub: 'Görsel grafikler, ilaç kan seviyeleri ve EEG/MR' },
-      reports: { title: 'Rapor & Ayarlar', sub: 'Uygulama ayarları, doktor raporu, acil kart ve yedekleme' }
+      reports: { title: 'Rapor & Profil', sub: 'Doktor raporu ve hasta acil durum profili' },
+      settings: { title: 'Ayarlar', sub: 'Uygulama ayarları, Google Tablolar ve yedekleme' }
     },
     actions: {
       quickAdd: 'Olay Ekle',
@@ -214,7 +215,7 @@ export const TRANSLATIONS = {
       medsShort: 'Meds',
       labs: 'Analytics & Labs',
       labsShort: 'Analytics',
-      reports: 'Reports & Settings',
+      reports: 'Reports & Profile',
       reportsShort: 'Reports'
     },
     tabs: {
@@ -222,7 +223,8 @@ export const TRANSLATIONS = {
       events: { title: 'Events', sub: 'Seizure, syncope, and episode intervals (days/months/years)' },
       meds: { title: 'Medications', sub: 'Regimen-based dose tracking and doctor summary table' },
       labs: { title: 'Analytics & Labs', sub: 'Charts, drug blood levels, and EEG/MRI results' },
-      reports: { title: 'Reports & Settings', sub: 'App settings, doctor PDF report, emergency card & backup' }
+      reports: { title: 'Reports & Profile', sub: 'Doctor PDF report and patient emergency profile' },
+      settings: { title: 'Settings', sub: 'App settings, Google Sheets sync and backup' }
     },
     actions: {
       quickAdd: 'Add Event',
@@ -420,7 +422,7 @@ export const TRANSLATIONS = {
       medsShort: 'Medis',
       labs: 'Analyse & Labor',
       labsShort: 'Analyse',
-      reports: 'Bericht & Setup',
+      reports: 'Bericht & Profil',
       reportsShort: 'Bericht'
     },
     tabs: {
@@ -428,7 +430,8 @@ export const TRANSLATIONS = {
       events: { title: 'Ereignisse', sub: 'Abstände zwischen Anfällen und Synkopen (Tage/Monate/Jahre)' },
       meds: { title: 'Medikamente', sub: 'Zeitraum-basierte Dosierung und Arzt-Übersicht' },
       labs: { title: 'Analyse & Labor', sub: 'Diagramme, Blutspiegel und EEG/MRT-Befunde' },
-      reports: { title: 'Bericht & Einstellungen', sub: 'App-Einstellungen, Arztbericht (PDF), Notfallpass & Backup' }
+      reports: { title: 'Bericht & Profil', sub: 'Arztbericht und Notfall-Patientenprofil' },
+      settings: { title: 'Einstellungen', sub: 'App-Einstellungen, Google Tabellen & Backup' }
     },
     actions: {
       quickAdd: 'Ereignis +',

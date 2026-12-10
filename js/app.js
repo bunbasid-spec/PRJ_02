@@ -45,6 +45,7 @@ import {
   renderMeds,
   renderLabs,
   renderReports,
+  renderSettings,
   buildPrintReportHTML
 } from './views.js';
 
@@ -180,7 +181,7 @@ function applyLanguage() {
 }
 
 function switchTab(tab) {
-  if (!['dashboard', 'events', 'meds', 'labs', 'reports'].includes(tab)) return;
+  if (!['dashboard', 'events', 'meds', 'labs', 'reports', 'settings'].includes(tab)) return;
   activeTab = tab;
   const lang = getLang(getState());
   pageTitle.textContent = t(lang, `tabs.${tab}.title`);
@@ -198,6 +199,7 @@ function renderCurrentView() {
   else if (activeTab === 'meds') appContent.innerHTML = renderMeds();
   else if (activeTab === 'labs') appContent.innerHTML = renderLabs(chartRangeMonths);
   else if (activeTab === 'reports') appContent.innerHTML = renderReports();
+  else if (activeTab === 'settings') appContent.innerHTML = renderSettings();
 }
 
 function openModal(html) {
@@ -957,8 +959,8 @@ document.addEventListener('change', async (e) => {
 // Topbar & Sidebar Static Controls
 document.getElementById('btn-ice-sidebar').addEventListener('click', () => openICEModal());
 document.getElementById('btn-ice-top').addEventListener('click', () => openICEModal());
-document.getElementById('btn-settings-sidebar').addEventListener('click', () => openSettingsModal());
-document.getElementById('btn-settings-top').addEventListener('click', () => openSettingsModal());
+document.getElementById('btn-settings-sidebar').addEventListener('click', () => switchTab('settings'));
+document.getElementById('btn-settings-top').addEventListener('click', () => switchTab('settings'));
 
 // PWA Install Prompt
 const installBtn = document.getElementById('btn-install-pwa');

@@ -594,108 +594,34 @@ export function renderLabs(chartRangeMonths = 12) {
 export function renderReports() {
   const state = getState();
   const lang = getLang(state);
-  const theme = state.settings.theme || 'dark';
   const p = state.profile;
 
   return `
-    <!-- Uygulama Ayarları -->
+    <!-- Doktor Raporu -->
     <div class="card">
       <div class="card-header">
-        <h2 class="card-title">${icon('settings')} ${escapeHtml(t(lang, 'settings.title'))}</h2>
-        <span class="badge badge-primary">${escapeHtml(APP_VERSION)}</span>
+        <h2 class="card-title">${icon('stethoscope')} ${escapeHtml(t(lang, 'reports.doctorTitle'))}</h2>
       </div>
-      <div class="form-grid">
-        <div class="form-group">
-          <label for="setting-lang-select">${escapeHtml(t(lang, 'settings.language'))}</label>
-          <select id="setting-lang-select">
-            <option value="tr" ${lang === 'tr' ? 'selected' : ''}>Türkçe</option>
-            <option value="en" ${lang === 'en' ? 'selected' : ''}>English</option>
-            <option value="de" ${lang === 'de' ? 'selected' : ''}>Deutsch</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label for="setting-theme-select">${escapeHtml(t(lang, 'settings.theme'))}</label>
-          <select id="setting-theme-select">
-            <option value="dark" ${theme === 'dark' ? 'selected' : ''}>${escapeHtml(t(lang, 'settings.themeDark'))}</option>
-            <option value="light" ${theme === 'light' ? 'selected' : ''}>${escapeHtml(t(lang, 'settings.themeLight'))}</option>
-          </select>
-        </div>
-      </div>
-    </div>
-
-    <!-- Google Tablolar Senkronizasyonu -->
-    <div class="card">
-      <div class="card-header">
-        <h2 class="card-title">${icon('table')} ${escapeHtml(t(lang, 'settings.syncTitle'))}</h2>
-        <span class="badge">${escapeHtml(t(lang, 'settings.syncLast'))}: ${state.settings?.lastSyncAt ? escapeHtml(formatDateTimeTR(state.settings.lastSyncAt, lang)) : escapeHtml(t(lang, 'settings.syncNever'))}</span>
-      </div>
-      <p style="font-size:0.86rem;color:var(--text-muted);margin-top:0;">
-        ${escapeHtml(t(lang, 'settings.syncDesc'))}
+      <p style="font-size:0.88rem;color:var(--text-muted);margin-top:0;">
+        ${escapeHtml(t(lang, 'reports.doctorDesc'))}
       </p>
-      <div class="form-grid">
-        <div class="form-group full">
-          <label for="sync-url-input">${escapeHtml(t(lang, 'settings.syncUrl'))}</label>
-          <input type="url" id="sync-url-input" value="${escapeHtml(state.settings?.syncUrl || '')}" placeholder="https://script.google.com/macros/s/.../exec" />
-        </div>
-        <div class="form-group full">
-          <label for="sync-token-input">${escapeHtml(t(lang, 'settings.syncToken'))}</label>
-          <input type="password" id="sync-token-input" value="${escapeHtml(state.settings?.syncToken || '')}" placeholder="SECRET_TOKEN" />
-        </div>
+      <div class="form-group">
+        <label for="report-range">${escapeHtml(t(lang, 'reports.rangeLabel'))}</label>
+        <select id="report-range">
+          <option value="3">${escapeHtml(t(lang, 'reports.r3'))}</option>
+          <option value="6" selected>${escapeHtml(t(lang, 'reports.r6'))}</option>
+          <option value="12">${escapeHtml(t(lang, 'reports.r12'))}</option>
+          <option value="24">${escapeHtml(t(lang, 'reports.r24'))}</option>
+          <option value="36">${escapeHtml(t(lang, 'reports.r36'))}</option>
+          <option value="48">${escapeHtml(t(lang, 'reports.r48'))}</option>
+          <option value="60">${escapeHtml(t(lang, 'reports.r60'))}</option>
+          <option value="all">${escapeHtml(t(lang, 'reports.rAll'))}</option>
+        </select>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-primary btn-sm" data-action="sync-pull">${icon('download')} ${escapeHtml(t(lang, 'settings.syncPull'))}</button>
-        <button class="btn btn-secondary btn-sm" data-action="sync-push">${icon('upload')} ${escapeHtml(t(lang, 'settings.syncPush'))}</button>
-      </div>
+      <button class="btn btn-primary btn-block" data-action="print-report">${icon('printer')} ${escapeHtml(t(lang, 'actions.printReport'))}</button>
     </div>
 
-    <div class="grid-2">
-      <!-- Doktor Raporu -->
-      <div class="card">
-        <div class="card-header">
-          <h2 class="card-title">${icon('stethoscope')} ${escapeHtml(t(lang, 'reports.doctorTitle'))}</h2>
-        </div>
-        <p style="font-size:0.88rem;color:var(--text-muted);margin-top:0;">
-          ${escapeHtml(t(lang, 'reports.doctorDesc'))}
-        </p>
-        <div class="form-group">
-          <label for="report-range">${escapeHtml(t(lang, 'reports.rangeLabel'))}</label>
-          <select id="report-range">
-            <option value="3">${escapeHtml(t(lang, 'reports.r3'))}</option>
-            <option value="6" selected>${escapeHtml(t(lang, 'reports.r6'))}</option>
-            <option value="12">${escapeHtml(t(lang, 'reports.r12'))}</option>
-            <option value="24">${escapeHtml(t(lang, 'reports.r24'))}</option>
-            <option value="36">${escapeHtml(t(lang, 'reports.r36'))}</option>
-            <option value="48">${escapeHtml(t(lang, 'reports.r48'))}</option>
-            <option value="60">${escapeHtml(t(lang, 'reports.r60'))}</option>
-            <option value="all">${escapeHtml(t(lang, 'reports.rAll'))}</option>
-          </select>
-        </div>
-        <button class="btn btn-primary btn-block" data-action="print-report">${icon('printer')} ${escapeHtml(t(lang, 'actions.printReport'))}</button>
-      </div>
-
-      <!-- Yedekleme & Google Tablolar -->
-      <div class="card">
-        <div class="card-header">
-          <h2 class="card-title">${icon('save')} ${escapeHtml(t(lang, 'reports.backupTitle'))}</h2>
-        </div>
-        <p style="font-size:0.88rem;color:var(--text-muted);margin-top:0;">
-          ${escapeHtml(t(lang, 'reports.backupDesc'))}
-        </p>
-        <div style="display:flex;flex-direction:column;gap:8px;">
-          <button class="btn btn-primary" data-action="export-json">${icon('download')} ${escapeHtml(t(lang, 'actions.exportJson'))}</button>
-          <label class="btn btn-secondary" style="cursor:pointer;">
-            ${icon('upload')} ${escapeHtml(t(lang, 'actions.importJson'))}
-            <input type="file" id="import-json-input" accept=".json,application/json" style="display:none;" />
-          </label>
-          <div class="grid-2" style="gap:8px;margin-top:4px;">
-            <button class="btn btn-secondary btn-sm" data-action="export-events-csv">${icon('table')} ${escapeHtml(t(lang, 'actions.exportEventsCsv'))}</button>
-            <button class="btn btn-secondary btn-sm" data-action="export-meds-csv">${icon('pill')} ${escapeHtml(t(lang, 'actions.exportMedsCsv'))}</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Acil Durum Kartı (ICE) Ayarları -->
+    <!-- Hasta Profili & Acil Durum Kartı (ICE) -->
     <div class="card">
       <div class="card-header">
         <h2 class="card-title">🆘 ${escapeHtml(t(lang, 'reports.profileTitle'))}</h2>
@@ -738,14 +664,100 @@ export function renderReports() {
           <label>${escapeHtml(t(lang, 'reports.iceNote'))}</label>
           <textarea name="notes" rows="2">${escapeHtml(p.notes)}</textarea>
         </div>
-        <div class="form-group full" style="flex-direction:row;justify-content:space-between;align-items:center;flex-wrap:wrap;">
+        <div class="form-group full" style="flex-direction:row;justify-content:flex-end;">
           <button type="submit" class="btn btn-primary">${escapeHtml(t(lang, 'actions.saveProfile'))}</button>
-          <div style="display:flex;gap:8px;">
-            <button type="button" class="btn btn-secondary btn-sm" data-action="load-demo">${escapeHtml(t(lang, 'actions.loadDemo'))}</button>
-            <button type="button" class="btn btn-danger btn-sm" data-action="clear-all">${escapeHtml(t(lang, 'actions.clearAll'))}</button>
-          </div>
         </div>
       </form>
+    </div>
+  `;
+}
+
+export function renderSettings() {
+  const state = getState();
+  const lang = getLang(state);
+  const theme = state.settings.theme || 'light';
+
+  return `
+    <!-- Uygulama Ayarları -->
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">${icon('settings')} ${escapeHtml(t(lang, 'settings.title'))}</h2>
+        <span class="badge badge-primary">${escapeHtml(APP_VERSION)}</span>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="setting-lang-select">${escapeHtml(t(lang, 'settings.language'))}</label>
+          <select id="setting-lang-select">
+            <option value="tr" ${lang === 'tr' ? 'selected' : ''}>Türkçe</option>
+            <option value="en" ${lang === 'en' ? 'selected' : ''}>English</option>
+            <option value="de" ${lang === 'de' ? 'selected' : ''}>Deutsch</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="setting-theme-select">${escapeHtml(t(lang, 'settings.theme'))}</label>
+          <select id="setting-theme-select">
+            <option value="dark" ${theme === 'dark' ? 'selected' : ''}>${escapeHtml(t(lang, 'settings.themeDark'))}</option>
+            <option value="light" ${theme === 'light' ? 'selected' : ''}>${escapeHtml(t(lang, 'settings.themeLight'))}</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Google Tablolar Senkronizasyonu -->
+    <details class="card sync-accordion">
+      <summary class="card-header">
+        <div>
+          <h2 class="card-title">${icon('table')} ${escapeHtml(t(lang, 'settings.syncTitle'))}</h2>
+          <div style="font-size:0.78rem;color:var(--text-muted);margin-top:3px;">
+            ${escapeHtml(t(lang, 'settings.syncLast'))}: ${state.settings?.lastSyncAt ? escapeHtml(formatDateTimeTR(state.settings.lastSyncAt, lang)) : escapeHtml(t(lang, 'settings.syncNever'))}
+          </div>
+        </div>
+        <span class="event-chevron" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </span>
+      </summary>
+      <p style="font-size:0.86rem;color:var(--text-muted);margin-top:0;">
+        ${escapeHtml(t(lang, 'settings.syncDesc'))}
+      </p>
+      <div class="form-grid">
+        <div class="form-group full">
+          <label for="sync-url-input">${escapeHtml(t(lang, 'settings.syncUrl'))}</label>
+          <input type="url" id="sync-url-input" value="${escapeHtml(state.settings?.syncUrl || '')}" placeholder="https://script.google.com/macros/s/.../exec" />
+        </div>
+        <div class="form-group full">
+          <label for="sync-token-input">${escapeHtml(t(lang, 'settings.syncToken'))}</label>
+          <input type="password" id="sync-token-input" value="${escapeHtml(state.settings?.syncToken || '')}" placeholder="SECRET_TOKEN" />
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary btn-sm" data-action="sync-pull">${icon('download')} ${escapeHtml(t(lang, 'settings.syncPull'))}</button>
+        <button class="btn btn-secondary btn-sm" data-action="sync-push">${icon('upload')} ${escapeHtml(t(lang, 'settings.syncPush'))}</button>
+      </div>
+    </details>
+
+    <!-- Yedekleme & Google Tablolar (CSV) -->
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">${icon('save')} ${escapeHtml(t(lang, 'reports.backupTitle'))}</h2>
+      </div>
+      <p style="font-size:0.88rem;color:var(--text-muted);margin-top:0;">
+        ${escapeHtml(t(lang, 'reports.backupDesc'))}
+      </p>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button class="btn btn-primary" data-action="export-json">${icon('download')} ${escapeHtml(t(lang, 'actions.exportJson'))}</button>
+        <label class="btn btn-secondary" style="cursor:pointer;">
+          ${icon('upload')} ${escapeHtml(t(lang, 'actions.importJson'))}
+          <input type="file" id="import-json-input" accept=".json,application/json" style="display:none;" />
+        </label>
+        <div class="grid-2" style="gap:8px;margin-top:4px;">
+          <button class="btn btn-secondary btn-sm" data-action="export-events-csv">${icon('table')} ${escapeHtml(t(lang, 'actions.exportEventsCsv'))}</button>
+          <button class="btn btn-secondary btn-sm" data-action="export-meds-csv">${icon('pill')} ${escapeHtml(t(lang, 'actions.exportMedsCsv'))}</button>
+        </div>
+        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:12px;border-top:1px solid var(--border);">
+          <button type="button" class="btn btn-secondary btn-sm" data-action="load-demo">${escapeHtml(t(lang, 'actions.loadDemo'))}</button>
+          <button type="button" class="btn btn-danger btn-sm" data-action="clear-all">${escapeHtml(t(lang, 'actions.clearAll'))}</button>
+        </div>
+      </div>
     </div>
   `;
 }
