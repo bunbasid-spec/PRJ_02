@@ -703,6 +703,31 @@ export function renderSettings() {
       </div>
     </div>
 
+    <!-- Yedekleme & Google Tablolar (CSV) -->
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">${icon('save')} ${escapeHtml(t(lang, 'reports.backupTitle'))}</h2>
+      </div>
+      <p style="font-size:0.88rem;color:var(--text-muted);margin-top:0;">
+        ${escapeHtml(t(lang, 'reports.backupDesc'))}
+      </p>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button class="btn btn-primary" data-action="export-json">${icon('download')} ${escapeHtml(t(lang, 'actions.exportJson'))}</button>
+        <label class="btn btn-secondary" style="cursor:pointer;">
+          ${icon('upload')} ${escapeHtml(t(lang, 'actions.importJson'))}
+          <input type="file" id="import-json-input" accept=".json,application/json" style="display:none;" />
+        </label>
+        <div class="grid-2" style="gap:8px;margin-top:4px;">
+          <button class="btn btn-secondary btn-sm" data-action="export-events-csv">${icon('table')} ${escapeHtml(t(lang, 'actions.exportEventsCsv'))}</button>
+          <button class="btn btn-secondary btn-sm" data-action="export-meds-csv">${icon('pill')} ${escapeHtml(t(lang, 'actions.exportMedsCsv'))}</button>
+        </div>
+        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:12px;border-top:1px solid var(--border);">
+          <button type="button" class="btn btn-secondary btn-sm" data-action="load-demo">${escapeHtml(t(lang, 'actions.loadDemo'))}</button>
+          <button type="button" class="btn btn-danger btn-sm" data-action="clear-all">${escapeHtml(t(lang, 'actions.clearAll'))}</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Google Tablolar Senkronizasyonu -->
     <details class="card sync-accordion">
       <summary class="card-header">
@@ -734,31 +759,6 @@ export function renderSettings() {
         <button class="btn btn-secondary btn-sm" data-action="sync-push">${icon('upload')} ${escapeHtml(t(lang, 'settings.syncPush'))}</button>
       </div>
     </details>
-
-    <!-- Yedekleme & Google Tablolar (CSV) -->
-    <div class="card">
-      <div class="card-header">
-        <h2 class="card-title">${icon('save')} ${escapeHtml(t(lang, 'reports.backupTitle'))}</h2>
-      </div>
-      <p style="font-size:0.88rem;color:var(--text-muted);margin-top:0;">
-        ${escapeHtml(t(lang, 'reports.backupDesc'))}
-      </p>
-      <div style="display:flex;flex-direction:column;gap:8px;">
-        <button class="btn btn-primary" data-action="export-json">${icon('download')} ${escapeHtml(t(lang, 'actions.exportJson'))}</button>
-        <label class="btn btn-secondary" style="cursor:pointer;">
-          ${icon('upload')} ${escapeHtml(t(lang, 'actions.importJson'))}
-          <input type="file" id="import-json-input" accept=".json,application/json" style="display:none;" />
-        </label>
-        <div class="grid-2" style="gap:8px;margin-top:4px;">
-          <button class="btn btn-secondary btn-sm" data-action="export-events-csv">${icon('table')} ${escapeHtml(t(lang, 'actions.exportEventsCsv'))}</button>
-          <button class="btn btn-secondary btn-sm" data-action="export-meds-csv">${icon('pill')} ${escapeHtml(t(lang, 'actions.exportMedsCsv'))}</button>
-        </div>
-        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:12px;border-top:1px solid var(--border);">
-          <button type="button" class="btn btn-secondary btn-sm" data-action="load-demo">${escapeHtml(t(lang, 'actions.loadDemo'))}</button>
-          <button type="button" class="btn btn-danger btn-sm" data-action="clear-all">${escapeHtml(t(lang, 'actions.clearAll'))}</button>
-        </div>
-      </div>
-    </div>
   `;
 }
 
