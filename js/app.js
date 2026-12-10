@@ -15,6 +15,10 @@ import {
   setTheme,
   setLanguage,
   setDashboardEventYears,
+  setSyncConfig,
+  isSyncConfigured,
+  pullFromSheets,
+  pushToSheets,
   getActiveMedicationsAt,
   getMedDailyStats,
   exportJSONString,
@@ -740,6 +744,30 @@ document.addEventListener('click', (e) => {
         document.getElementById('print-area').innerHTML = buildPrintReportHTML(range);
         window.print();
       }
+    else if (action === 'sync-pull') {
+      const url = document.getElementById('sync-url-input')?.value || '';
+      const token = document.getElementById('sync-token-input')?.value || '';
+      setSyncConfig(url, token);
+      showToast('Google Tablolardan çekiliyor...');
+      pullFromSheets()
+        .then(() => {
+          applyTheme();
+          applyLanguage();
+          renderCurrentView();
+          showToast('EPTAKIP tablosundan veriler alındı.');
+        })
+        .catch((err) => alert('Senkronizasyon hatası: ' + err.message));
+    } else if (action === 'sync-push') {
+      const url = document.getElementById('sync-url-input')?.value || '';
+      const token = document.getElementById('sync-token-input')?.value || '';
+      setSyncConfig(url, token);
+      showToast('Google Tablolara gönderiliyor...');
+      pushToSheets()
+        .then(() => {
+          renderCurrentView();
+          showToast('Veriler EPTAKIP tablosuna kaydedildi.');
+        })
+        .catch((err) => alert('Senkronizasyon hatası: ' + err.message));
     } else if (action === 'load-demo') {
       loadDemoData();
       renderCurrentView();
@@ -978,3 +1006,11 @@ initLongPressDashboard();
 applyTheme();
 applyLanguage();
 switchTab('dashboard');
+
+if (isSyncConfigured() && navigator.onLine) {
+  pullFromSheets()
+    .then(() => {
+      renderCurrentView();
+    })
+    .catch((err) => console.warn('Başlangıç eşitlemesi:', err));
+}

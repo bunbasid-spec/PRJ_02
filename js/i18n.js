@@ -151,7 +151,15 @@ export const TRANSLATIONS = {
       themeDark: 'Koyu Tema (Önerilen)',
       themeLight: 'Aydınlık Tema',
       version: 'Uygulama Sürümü',
-      saved: 'Ayarlar güncellendi.'
+      saved: 'Ayarlar güncellendi.',
+      syncTitle: 'Google Tablolar Senkronizasyonu (EPTAKIP)',
+      syncDesc: 'Verilerinizi kendi EPTAKIP Google E-Tablonuzla eşitleyin. URL ve şifre yalnızca bu cihazda saklanır.',
+      syncUrl: 'Apps Script Web App URL',
+      syncToken: 'Gizli Token (Şifre)',
+      syncPull: 'Buluttan Çek (EPTAKIP)',
+      syncPush: 'Buluta Gönder',
+      syncLast: 'Son eşitleme',
+      syncNever: 'Henüz eşitlenmedi'
     },
     reports: {
       doctorTitle: 'Doktor Raporu (PDF / Yazdır)',
@@ -349,7 +357,15 @@ export const TRANSLATIONS = {
       themeDark: 'Dark Theme (Recommended)',
       themeLight: 'Light Theme',
       version: 'App Version',
-      saved: 'Settings updated.'
+      saved: 'Settings updated.',
+      syncTitle: 'Google Sheets Sync (EPTAKIP)',
+      syncDesc: 'Sync your data with your own EPTAKIP Google Sheet. URL and token are stored only on this device.',
+      syncUrl: 'Apps Script Web App URL',
+      syncToken: 'Secret Token',
+      syncPull: 'Pull from Sheet',
+      syncPush: 'Push to Sheet',
+      syncLast: 'Last sync',
+      syncNever: 'Not synced yet'
     },
     reports: {
       doctorTitle: 'Doctor Report (PDF / Print)',
@@ -547,7 +563,15 @@ export const TRANSLATIONS = {
       themeDark: 'Dunkles Design (Empfohlen)',
       themeLight: 'Helles Design',
       version: 'App-Version',
-      saved: 'Einstellungen aktualisiert.'
+      saved: 'Einstellungen aktualisiert.',
+      syncTitle: 'Google Tabellen Sync (EPTAKIP)',
+      syncDesc: 'Synchronisieren Sie Ihre Daten mit Ihrer EPTAKIP-Tabelle. URL und Token bleiben lokal auf diesem Gerät.',
+      syncUrl: 'Apps Script Web-App-URL',
+      syncToken: 'Geheimes Token',
+      syncPull: 'Aus Tabelle laden',
+      syncPush: 'In Tabelle senden',
+      syncLast: 'Letzte Synchronisierung',
+      syncNever: 'Noch nicht synchronisiert'
     },
     reports: {
       doctorTitle: 'Arztbericht (PDF / Drucken)',

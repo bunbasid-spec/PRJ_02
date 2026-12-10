@@ -1,7 +1,7 @@
 import { uid, todayISO } from './utils.js';
 
 const STORAGE_KEY = 'epitakip_v1_data';
-export const APP_VERSION = 'v1.29';
+export const APP_VERSION = 'v1.30';
 
 export const EVENT_TYPES = [
   { value: 'seizure', label: 'Büyük Nöbet (Tonik-Klonik)', badge: 'badge-danger' },
@@ -52,7 +52,10 @@ function defaultState() {
     settings: {
       theme: 'light',
       lang: 'tr',
-      dashboardEventYears: 1
+      dashboardEventYears: 1,
+      syncUrl: '',
+      syncToken: '',
+      lastSyncAt: ''
     }
   };
 }
@@ -102,11 +105,13 @@ export function saveEvent(eventObj) {
     state.events.push({ ...eventObj, id: uid('ev'), createdAt: new Date().toISOString() });
   }
   saveState();
+  scheduleAutoPush();
 }
 
 export function deleteEvent(id) {
   state.events = state.events.filter((e) => e.id !== id);
   saveState();
+  scheduleAutoPush();
 }
 
 export function getMedDailyStats(med) {
@@ -134,6 +139,7 @@ export function saveMedication(medObj) {
     state.medications.push({ ...medObj, id: uid('med') });
   }
   saveState();
+  scheduleAutoPush();
 }
 
 export function changeMedicationDose(oldMedId, newMedData) {
@@ -149,11 +155,13 @@ export function changeMedicationDose(oldMedId, newMedData) {
   }
   state.medications.push({ ...newMedData, id: uid('med') });
   saveState();
+  scheduleAutoPush();
 }
 
 export function deleteMedication(id) {
   state.medications = state.medications.filter((m) => m.id !== id);
   saveState();
+  scheduleAutoPush();
 }
 
 export function saveException(exc) {
@@ -174,16 +182,19 @@ export function saveLab(labObj) {
     state.labs.push({ ...labObj, id: uid('lab') });
   }
   saveState();
+  scheduleAutoPush();
 }
 
 export function deleteLab(id) {
   state.labs = state.labs.filter((l) => l.id !== id);
   saveState();
+  scheduleAutoPush();
 }
 
 export function saveProfile(profileObj) {
   state.profile = { ...state.profile, ...profileObj };
   saveState();
+  scheduleAutoPush();
 }
 
 export function setTheme(theme) {
@@ -199,6 +210,64 @@ export function setLanguage(lang) {
 export function setDashboardEventYears(years) {
   state.settings.dashboardEventYears = years;
   saveState();
+}
+
+export function setSyncConfig(url, token) {
+  state.settings.syncUrl = String(url || '').trim();
+  state.settings.syncToken = String(token || '').trim();
+  saveState();
+}
+
+export function isSyncConfigured() {
+  return Boolean(state.settings?.syncUrl && state.settings?.syncToken);
+}
+
+export async function pullFromSheets() {
+  const url = state.settings?.syncUrl;
+  const token = state.settings?.syncToken;
+  if (!url || !token) throw new Error('Google Tablolar URL ve Token girilmedi.');
+  const sep = url.includes('?') ? '&' : '?';
+  const res = await fetch(`${url}${sep}token=${encodeURIComponent(token)}`, { cache: 'no-store' });
+  const data = await res.json();
+  if (!data || !data.ok) throw new Error(data?.error || 'Google Tablolardan veri alınamadı.');
+  if (Array.isArray(data.events)) state.events = data.events;
+  if (Array.isArray(data.medications)) state.medications = data.medications;
+  if (Array.isArray(data.labs)) state.labs = data.labs;
+  if (data.profile && typeof data.profile === 'object') {
+    state.profile = { ...defaultState().profile, ...data.profile };
+  }
+  state.settings.lastSyncAt = new Date().toISOString();
+  saveState();
+  return data;
+}
+
+export async function pushToSheets() {
+  const url = state.settings?.syncUrl;
+  const token = state.settings?.syncToken;
+  if (!url || !token) throw new Error('Google Tablolar URL ve Token girilmedi.');
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({
+      token,
+      events: state.events,
+      medications: state.medications,
+      labs: state.labs,
+      profile: state.profile
+    })
+  });
+  const data = await res.json();
+  if (!data || !data.ok) throw new Error(data?.error || 'Google Tablolara yazılamadı.');
+  state.settings.lastSyncAt = data.syncedAt || new Date().toISOString();
+  saveState();
+  return data;
+}
+
+function scheduleAutoPush() {
+  if (!isSyncConfigured() || !navigator.onLine) return;
+  pushToSheets().catch((err) => {
+    console.warn('Otomatik Google Tablolar eşitleme hatası:', err);
+  });
 }
 
 export function exportJSONString() {

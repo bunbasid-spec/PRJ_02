@@ -623,6 +623,31 @@ export function renderReports() {
       </div>
     </div>
 
+    <!-- Google Tablolar Senkronizasyonu -->
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">${icon('table')} ${escapeHtml(t(lang, 'settings.syncTitle'))}</h2>
+        <span class="badge">${escapeHtml(t(lang, 'settings.syncLast'))}: ${state.settings?.lastSyncAt ? escapeHtml(formatDateTimeTR(state.settings.lastSyncAt, lang)) : escapeHtml(t(lang, 'settings.syncNever'))}</span>
+      </div>
+      <p style="font-size:0.86rem;color:var(--text-muted);margin-top:0;">
+        ${escapeHtml(t(lang, 'settings.syncDesc'))}
+      </p>
+      <div class="form-grid">
+        <div class="form-group full">
+          <label for="sync-url-input">${escapeHtml(t(lang, 'settings.syncUrl'))}</label>
+          <input type="url" id="sync-url-input" value="${escapeHtml(state.settings?.syncUrl || '')}" placeholder="https://script.google.com/macros/s/.../exec" />
+        </div>
+        <div class="form-group full">
+          <label for="sync-token-input">${escapeHtml(t(lang, 'settings.syncToken'))}</label>
+          <input type="password" id="sync-token-input" value="${escapeHtml(state.settings?.syncToken || '')}" placeholder="SECRET_TOKEN" />
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary btn-sm" data-action="sync-pull">${icon('download')} ${escapeHtml(t(lang, 'settings.syncPull'))}</button>
+        <button class="btn btn-secondary btn-sm" data-action="sync-push">${icon('upload')} ${escapeHtml(t(lang, 'settings.syncPush'))}</button>
+      </div>
+    </div>
+
     <div class="grid-2">
       <!-- Doktor Raporu -->
       <div class="card">
