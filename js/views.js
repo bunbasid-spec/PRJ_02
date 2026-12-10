@@ -239,7 +239,7 @@ export function renderEvents(typeFilter = 'all') {
     if (idx < events.length - 1) {
       const older = events[idx + 1];
       const gap = diffCalendar(older.dateTime, ev.dateTime, lang);
-      const toneClass = gap.totalDays >= 365 ? 'is-long' : 'is-short';
+      const toneClass = 'is-long';
       intervalHtml = `
         <div class="interval-connector">
           <div class="interval-badge ${toneClass}">${icon('arrowUpDown', 'ico-sm')} ${escapeHtml(gap.shortFormatted)}</div>
