@@ -744,7 +744,7 @@ document.addEventListener('click', (e) => {
         document.getElementById('print-area').innerHTML = buildPrintReportHTML(range);
         window.print();
       }
-    else if (action === 'sync-pull') {
+    } else if (action === 'sync-pull') {
       const url = document.getElementById('sync-url-input')?.value || '';
       const token = document.getElementById('sync-token-input')?.value || '';
       setSyncConfig(url, token);
