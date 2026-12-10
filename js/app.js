@@ -784,8 +784,7 @@ document.addEventListener('change', async (e) => {
   if (e.target.id === 'setting-theme-select' || e.target.id === 'modal-theme-select') {
     setTheme(e.target.value);
     applyTheme();
-    renderCurrentView();
-    showToast(t(getLang(getState()), 'settings.saved'));
+    window.location.reload();
     return;
   }
   if (e.target.id === 'import-json-input') {
